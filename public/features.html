@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Features — MedQuest AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/landing.css" />
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg" />
+</head>
+<body>
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="/" class="brand">
+      <span class="brand-mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20"/></svg></span>
+      <span class="brand-name">MedQuest AI</span>
+    </a>
+    <div class="nav-actions">
+      <a href="/login.html" class="btn btn-ghost btn-sm">Sign in</a>
+      <a href="/register.html" class="btn btn-primary btn-sm">Get started</a>
+    </div>
+  </div>
+</nav>
+
+<main class="section">
+  <div class="container">
+    <div class="section-header">
+      <span class="eyebrow">Features</span>
+      <h1 class="section-title">Everything you need to excel</h1>
+      <p class="section-subtitle">Structured practice, deep analytics, and verified credentials — built into one focused platform.</p>
+    </div>
+
+    <div class="feature-grid">
+      <article class="feature-card"><h3 class="feature-title">AI question generation</h3><p class="feature-text">Admin-approved, Gemini-generated questions across every specialty.</p></article>
+      <article class="feature-card"><h3 class="feature-title">Server-authoritative timers</h3><p class="feature-text">Client can't cheat. Auto-submit on expiry.</p></article>
+      <article class="feature-card"><h3 class="feature-title">8 exam modes</h3><p class="feature-text">Practice, timed, formal, daily, department, mixed, clinical case, survival.</p></article>
+      <article class="feature-card"><h3 class="feature-title">Detailed explanations</h3><p class="feature-text">Why the correct answer is right and each wrong option is wrong.</p></article>
+      <article class="feature-card"><h3 class="feature-title">Certificates + QR verify</h3><p class="feature-text">Pass an exam, earn a verified PDF certificate.</p></article>
+      <article class="feature-card"><h3 class="feature-title">Deep analytics</h3><p class="feature-text">Strengths, weaknesses, progression, per-specialty breakdown.</p></article>
+      <article class="feature-card"><h3 class="feature-title">Gamification</h3><p class="feature-text">XP, levels, streaks, achievements, leaderboards.</p></article>
+      <article class="feature-card"><h3 class="feature-title">AI learning assistant</h3><p class="feature-text">Follow-up Q&amp;A with medical safety guardrails.</p></article>
+      <article class="feature-card"><h3 class="feature-title">Admin dashboard</h3><p class="feature-text">Full platform management — users, questions, exams, certificates.</p></article>
+    </div>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="container">
+    <div class="footer-bottom">
+      <span>© <span id="year"></span> MedQuest AI.</span>
+      <span><a href="/">Back to home</a></span>
+    </div>
+  </div>
+</footer>
+<script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+</body>
+</html>

@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — MedQuest AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg" />
+</head>
+<body>
+
+<div class="app-shell">
+  <nav class="app-nav">
+    <div class="app-nav-inner">
+      <a href="/" class="brand">
+        <span class="brand-mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20"/></svg></span>
+        <span class="brand-name">MedQuest AI</span>
+      </a>
+      <div class="app-nav-links">
+        <a href="/dashboard.html" class="app-nav-link active">Dashboard</a>
+        <a href="/departments.html" class="app-nav-link">Departments</a>
+        <a href="/leaderboard.html" class="app-nav-link">Leaderboard</a>
+        <a href="/certificates.html" class="app-nav-link">Certificates</a>
+        <a href="/achievements.html" class="app-nav-link">Achievements</a>
+      </div>
+      <div class="app-nav-actions">
+        <a href="/notifications.html" class="btn btn-icon btn-ghost" aria-label="Notifications" style="position:relative;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+          <span id="notifBadge" style="display:none;position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--error);"></span>
+        </a>
+        <div class="app-user-btn" id="userMenu">
+          <div class="avatar avatar-sm" id="userAvatar">?</div>
+          <span class="text-sm font-semibold" id="userName" style="padding-right:0.5rem;">…</span>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="app-main">
+    <div class="page-head">
+      <div class="page-head-text">
+        <h1>Welcome back, <span id="firstName">…</span></h1>
+        <p>Here's your progress overview</p>
+      </div>
+      <a href="/departments.html" class="btn btn-primary">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+        New exam
+      </a>
+    </div>
+
+    <div id="loadingState">
+      <div class="stat-grid">
+        <div class="stat-card"><div class="skeleton skeleton-title"></div><div class="skeleton" style="height:2rem;margin-top:.5rem;"></div></div>
+        <div class="stat-card"><div class="skeleton skeleton-title"></div><div class="skeleton" style="height:2rem;margin-top:.5rem;"></div></div>
+        <div class="stat-card"><div class="skeleton skeleton-title"></div><div class="skeleton" style="height:2rem;margin-top:.5rem;"></div></div>
+        <div class="stat-card"><div class="skeleton skeleton-title"></div><div class="skeleton" style="height:2rem;margin-top:.5rem;"></div></div>
+      </div>
+    </div>
+
+    <div id="content" style="display:none;">
+      <div class="welcome-card">
+        <div class="welcome-inner">
+          <h2 class="welcome-title">Level <span id="welcomeLevel">1</span> · <span id="welcomeXp">0</span> XP</h2>
+          <p class="welcome-text">Keep going! You're <strong id="xpToNext">100</strong> XP away from the next level.</p>
+          <div class="welcome-progress">
+            <div class="welcome-progress-label">
+              <span>Progress to Level <span id="nextLevel">2</span></span>
+              <span id="progressPct">0%</span>
+            </div>
+            <div class="progress"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-label">Total XP</div>
+          <div class="stat-value teal" id="statXp">0</div>
+          <div class="stat-meta">Level <span id="statLevel">1</span></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Exams taken</div>
+          <div class="stat-value" id="statAttempts">0</div>
+          <div class="stat-meta"><span id="statPassRate">0%</span> pass rate</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Current streak</div>
+          <div class="stat-value" id="statStreak">0</div>
+          <div class="stat-meta">Best: <span id="statBestStreak">0</span> days</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Global rank</div>
+          <div class="stat-value success" id="statRank">—</div>
+          <div class="stat-meta" id="statRankMeta">Not ranked yet</div>
+        </div>
+      </div>
+
+      <div class="dash-cols">
+        <div>
+          <div class="dash-section">
+            <div class="dash-section-header">
+              <h2 class="dash-section-title">Quick actions</h2>
+            </div>
+            <div class="quick-grid">
+              <a href="/exams/new.html" class="quick-tile">
+                <div class="quick-tile-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+                <div class="quick-tile-text">
+                  <div class="quick-tile-title">Timed challenge</div>
+                  <div class="quick-tile-sub">Test yourself against the clock</div>
+                </div>
+              </a>
+              <a href="/departments.html" class="quick-tile">
+                <div class="quick-tile-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M9 9h6v6H9z"/></svg></div>
+                <div class="quick-tile-text">
+                  <div class="quick-tile-title">Browse departments</div>
+                  <div class="quick-tile-sub">Practice specific specialties</div>
+                </div>
+              </a>
+              <a href="/learning-assistant.html" class="quick-tile">
+                <div class="quick-tile-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+                <div class="quick-tile-text">
+                  <div class="quick-tile-title">AI assistant</div>
+                  <div class="quick-tile-sub">Ask about any concept</div>
+                </div>
+              </a>
+              <a href="/analytics.html" class="quick-tile">
+                <div class="quick-tile-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 12l4-4 4 4 5-5"/></svg></div>
+                <div class="quick-tile-text">
+                  <div class="quick-tile-title">My analytics</div>
+                  <div class="quick-tile-sub">See strengths &amp; weaknesses</div>
+                </div>
+              </a>
+            </div>
+          </div>
+
+          <div class="dash-section">
+            <div class="dash-section-header">
+              <h2 class="dash-section-title">Recent exams</h2>
+              <a href="/history.html" class="text-sm">View all →</a>
+            </div>
+            <div class="attempt-list" id="attemptList">
+              <div class="skeleton skeleton-card" style="height:80px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <aside>
+          <div class="dash-section">
+            <div class="dash-section-header">
+              <h2 class="dash-section-title">Daily challenge</h2>
+            </div>
+            <div class="card" id="dailyCard">
+              <div class="skeleton" style="height:100px;"></div>
+            </div>
+          </div>
+
+          <div class="dash-section">
+            <div class="dash-section-header">
+              <h2 class="dash-section-title">Achievements</h2>
+              <a href="/achievements.html" class="text-sm">View all →</a>
+            </div>
+            <div class="card" id="achievementsCard">
+              <div class="skeleton" style="height:80px;"></div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="/js/api.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/app-nav.js"></script>
+<script>
+  (function () {
+    const { auth, api, ui } = window.MQ;
+    if (!auth.requireAuth()) return;
+
+    window.MQ.nav.init({ active: 'dashboard' });
+
+    const user = auth.getUser() || {};
+    const firstName = (user.fullName || 'Learner').split(' ')[0];
+    document.getElementById('firstName').textContent = firstName;
+
+    // Load profile, analytics, recent attempts, notifications, achievements in parallel
+    Promise.allSettled([
+      api.get('/profile/me'),
+      api.get('/analytics/me'),
+      api.get('/attempts?limit=5'),
+      api.get('/notifications?limit=1&unread=true'),
+      api.get('/achievements'),
+    ]).then((results) => {
+      const [profileRes, analyticsRes, attemptsRes, notifRes, achievementsRes] = results;
+
+      // Profile
+      if (profileRes.status === 'fulfilled' && profileRes.value?.data) {
+        const { user: u, levelProgress: lp, rank } = profileRes.value.data;
+        auth.setUser(u);
+
+        document.getElementById('userName').textContent = u.fullName;
+        document.getElementById('userAvatar').textContent = ui.initials(u.fullName);
+        document.getElementById('userAvatar').style.background = 'linear-gradient(135deg, var(--teal), var(--teal-600))';
+
+        document.getElementById('welcomeLevel').textContent = lp.level;
+        document.getElementById('welcomeXp').textContent = lp.currentLevelXp === 0 ? u.xp : u.xp;
+        document.getElementById('xpToNext').textContent = lp.xpToNextLevel;
+        document.getElementById('nextLevel').textContent = lp.level + 1;
+        document.getElementById('progressPct').textContent = `${lp.progressPercent.toFixed(0)}%`;
+        document.getElementById('progressFill').style.width = `${lp.progressPercent}%`;
+
+        document.getElementById('statXp').textContent = ui.formatNumber(u.xp || 0);
+        document.getElementById('statLevel').textContent = u.level || 1;
+        document.getElementById('statStreak').textContent = u.currentStreak || 0;
+        document.getElementById('statBestStreak').textContent = u.longestStreak || 0;
+
+        if (rank && rank.rank) {
+          document.getElementById('statRank').textContent = `#${rank.rank}`;
+          document.getElementById('statRankMeta').textContent = `Among all players`;
+        }
+      }
+
+      // Analytics summary
+      if (analyticsRes.status === 'fulfilled' && analyticsRes.value?.data) {
+        const { overview } = analyticsRes.value.data;
+        document.getElementById('statAttempts').textContent = overview.totalAttempts || 0;
+        document.getElementById('statPassRate').textContent = `${(overview.passRate || 0).toFixed(0)}%`;
+      }
+
+      // Recent attempts
+      const attemptList = document.getElementById('attemptList');
+      if (attemptsRes.status === 'fulfilled' && attemptsRes.value?.data?.attempts?.length) {
+        attemptList.innerHTML = attemptsRes.value.data.attempts.map((a) => {
+          const exam = a.examination || {};
+          const r = a.result || {};
+          const passed = r.passed;
+          const score = r.percentage;
+          const scoreCls = passed ? 'pass' : 'fail';
+          const grade = (r.grade || '').toUpperCase();
+          return `<a href="/results.html?attempt=${a.id}" class="attempt-item">
+            <div class="attempt-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            </div>
+            <div class="attempt-info">
+              <div class="attempt-title">${ui.escapeHtml(exam.title || 'Exam')}</div>
+              <div class="attempt-meta">
+                <span>${ui.formatDate(a.submittedAt)}</span>
+                <span>${grade || '—'}</span>
+              </div>
+            </div>
+            <div class="attempt-score ${scoreCls}">${typeof score === 'number' ? score.toFixed(0) + '%' : '—'}</div>
+          </a>`;
+        }).join('');
+      } else {
+        attemptList.innerHTML = `<div class="empty" style="padding:2rem;text-align:center;">
+          <div class="empty-title">No exams yet</div>
+          <p class="empty-text">Take your first exam to see progress here.</p>
+          <a href="/departments.html" class="btn btn-primary btn-sm">Start an exam</a>
+        </div>`;
+      }
+
+      // Notifications badge
+      if (notifRes.status === 'fulfilled' && notifRes.value?.data?.unreadCount > 0) {
+        document.getElementById('notifBadge').style.display = 'block';
+      }
+
+      // Show admin link for admin users
+      if (auth.getUser() && auth.getUser().role === 'admin') {
+        const actionsBar = document.querySelector('.page-head-text');
+        if (actionsBar && !document.getElementById('adminLinkBtn')) {
+          const adminBtn = document.createElement('a');
+          adminBtn.id = 'adminLinkBtn';
+          adminBtn.href = '/admin/index.html';
+          adminBtn.className = 'btn btn-secondary';
+          adminBtn.style.marginLeft = '0.5rem';
+          adminBtn.innerHTML = '⚙ Admin Panel';
+          const newExamBtn = document.querySelector('.page-head-actions, .page-head a.btn-primary');
+          const wrap = document.querySelector('.page-head');
+          if (wrap) wrap.appendChild(adminBtn);
+        }
+      }
+
+      // Daily challenge card
+      const dailyCard = document.getElementById('dailyCard');
+      
+      // Note: no direct endpoint yet to list daily challenges; use any unfinished exam as a nudge
+      // For now, show a static CTA
+      dailyCard.innerHTML = `
+        <div style="text-align:center;padding:0.5rem 0;">
+          <div style="font-size:2rem;margin-bottom:0.5rem;">🎯</div>
+          <div style="font-size:0.95rem;font-weight:600;color:var(--navy);margin-bottom:0.25rem;">Today's challenge</div>
+          <p class="text-sm text-muted" style="margin-bottom:0.75rem;">10 questions · 10 minutes</p>
+          <a href="/daily-challenge.html" class="btn btn-primary btn-sm btn-block">Start challenge</a>
+        </div>
+      `;
+
+      // Achievements preview
+      const achCard = document.getElementById('achievementsCard');
+      if (achievementsRes.status === 'fulfilled' && achievementsRes.value?.data?.achievements) {
+        const earned = achievementsRes.value.data.achievements.filter((a) => a.earned);
+        if (earned.length === 0) {
+          achCard.innerHTML = `<div style="text-align:center;padding:0.5rem 0;">
+            <div style="font-size:2rem;margin-bottom:0.5rem;">🏅</div>
+            <p class="text-sm text-muted">Complete exams to earn your first achievement.</p>
+          </div>`;
+        } else {
+          achCard.innerHTML = `
+            <div class="flex items-center gap-2" style="margin-bottom:0.5rem;">
+              <span class="text-sm font-semibold" style="color:var(--navy);">${earned.length} earned</span>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              ${earned.slice(0, 5).map((a) => `<span class="badge badge-mint">${ui.escapeHtml(a.name)}</span>`).join('')}
+            </div>
+          `;
+        }
+      }
+
+      // Reveal content
+      document.getElementById('loadingState').style.display = 'none';
+      document.getElementById('content').style.display = 'block';
+      document.getElementById('content').classList.add('animate-fade-in');
+    });
+  })();
+</script>
+</body>
+</html>

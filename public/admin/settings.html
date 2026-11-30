@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Settings — Admin — MedQuest AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/admin.css" />
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg" />
+</head>
+<body>
+
+<script src="/js/api.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/admin-shared.js"></script>
+<script>
+  (async function () {
+    const { api, ui } = window.MQ;
+    const shell = await window.MQ.admin.initShell({
+      active: 'settings',
+      title: 'Platform settings',
+      subtitle: 'Current configuration (read-only — edit via .env and redeploy)',
+    });
+
+    // Load stats to get some live values
+    let stats = null;
+    try {
+      const res = await api.get('/admin/stats');
+      stats = res.data.overview;
+    } catch {}
+
+    shell.content.innerHTML =
+      '<h2 style="font-size:1.125rem;font-weight:600;color:var(--navy);margin-bottom:0.75rem;">Platform</h2>' +
+      '<div class="settings-display" style="margin-bottom:2rem;">' +
+        '<div class="settings-row"><span class="settings-label">Platform name</span><span class="settings-value">MedQuest AI</span></div>' +
+        '<div class="settings-row"><span class="settings-label">Version</span><span class="settings-value">1.0.0</span></div>' +
+        '<div class="settings-row"><span class="settings-label">Environment</span><span class="settings-value">development</span></div>' +
+      '</div>' +
+
+      '<h2 style="font-size:1.125rem;font-weight:600;color:var(--navy);margin-bottom:0.75rem;">Exam defaults</h2>' +
+      '<div class="settings-display" style="margin-bottom:2rem;">' +
+        '<div class="settings-row"><span class="settings-label">Passing score</span><span class="settings-value">70%</span></div>' +
+        '<div class="settings-row"><span class="settings-label">Merit threshold</span><span class="settings-value">80%</span></div>' +
+        '<div class="settings-row"><span class="settings-label">Distinction threshold</span><span class="settings-value">85%</span></div>' +
+        '<div class="settings-row"><span class="settings-label">Excellent threshold</span><span class="settings-value">90%</span></div>' +
+        '<div class="settings-row"><span class="settings-label">AI exam max questions</span><span class="settings-value">10</span></div>' +
+        '<div class="settings-row"><span class="settings-label">AI generation timeout</span><span class="settings-value">30 seconds</span></div>' +
+      '</div>' +
+
+      '<h2 style="font-size:1.125rem;font-weight:600;color:var(--navy);margin-bottom:0.75rem;">AI &amp; integration</h2>' +
+      '<div class="settings-display" style="margin-bottom:2rem;">' +
+        '<div class="settings-row"><span class="settings-label">Gemini model</span><span class="settings-value">gemini-1.5-flash</span></div>' +
+        '<div class="settings-row"><span class="settings-label">AI rate limit (per user)</span><span class="settings-value">20 calls / hour</span></div>' +
+        '<div class="settings-row"><span class="settings-label">AI calls last 24h</span><span class="settings-value">' + (stats ? (stats.ai.callsLast24h || 0) : '—') + '</span></div>' +
+        '<div class="settings-row"><span class="settings-label">Email mode</span><span class="settings-value">STUB (console) — set EMAIL_STUB=false for real SMTP</span></div>' +
+      '</div>' +
+
+      '<h2 style="font-size:1.125rem;font-weight:600;color:var(--navy);margin-bottom:0.75rem;">Question bank</h2>' +
+      '<div class="settings-display" style="margin-bottom:2rem;">' +
+        (stats
+          ? Object.keys(stats.questions.byStatus || {}).map((k) =>
+              '<div class="settings-row"><span class="settings-label" style="text-transform:capitalize;">' + k.replace(/_/g, ' ') + '</span><span class="settings-value">' + stats.questions.byStatus[k] + ' questions</span></div>'
+            ).join('')
+          : '<div class="settings-row"><span class="settings-label">Loading…</span></div>'
+        ) +
+      '</div>' +
+
+      '<h2 style="font-size:1.125rem;font-weight:600;color:var(--navy);margin-bottom:0.75rem;">Background jobs</h2>' +
+      '<div class="settings-display">' +
+        '<div class="settings-row"><span class="settings-label">expireAttempts</span><span class="settings-value">every 60s — auto-submits expired exams</span></div>' +
+        '<div class="settings-row"><span class="settings-label">dailyChallenge</span><span class="settings-value">every 24h — creates daily challenge for active players</span></div>' +
+        '<div class="settings-row"><span class="settings-label">cleanup</span><span class="settings-value">every 6h — removes stale AI usage, old notifications</span></div>' +
+      '</div>' +
+
+      '<div class="alert alert-info" style="margin-top:2rem;">' +
+        '<strong>To change these values:</strong> edit <code>.env</code> on the server, then restart the app. This page is read-only to prevent accidental changes from the UI.' +
+      '</div>';
+  })();
+</script>
+</body>
+</html>

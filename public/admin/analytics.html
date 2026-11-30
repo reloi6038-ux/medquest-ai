@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Analytics — Admin — MedQuest AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/admin.css" />
+  <link rel="stylesheet" href="/css/analytics.css" />
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg" />
+</head>
+<body>
+
+<script src="/js/api.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/admin-shared.js"></script>
+<script>
+  (async function () {
+    const { api, ui } = window.MQ;
+    const shell = await window.MQ.admin.initShell({
+      active: 'analytics',
+      title: 'Platform analytics',
+      subtitle: 'User activity, pass rates, AI usage, and department popularity',
+    });
+
+    function fmt(n) { return Number(n || 0).toLocaleString(); }
+
+    try {
+      const res = await api.get('/admin/stats');
+      const { overview, popularDepartments } = res.data;
+
+      shell.content.innerHTML =
+        '<div class="admin-stat-grid">' +
+          '<div class="stat-card"><div class="stat-label">Total players</div><div class="stat-value">' + fmt(overview.users.total) + '</div></div>' +
+          '<div class="stat-card"><div class="stat-label">Active (24h)</div><div class="stat-value teal">' + fmt(overview.users.activeLast24h) + '</div></div>' +
+          '<div class="stat-card"><div class="stat-label">New (7d)</div><div class="stat-value teal">' + fmt(overview.users.newLast7d) + '</div></div>' +
+          '<div class="stat-card"><div class="stat-label">Exams total</div><div class="stat-value">' + fmt(overview.attempts.total) + '</div></div>' +
+          '<div class="stat-card"><div class="stat-label">Exams (7d)</div><div class="stat-value">' + fmt(overview.attempts.last7d) + '</div></div>' +
+          '<div class="stat-card"><div class="stat-label">Pass rate</div><div class="stat-value success">' + (overview.attempts.passRate || 0).toFixed(1) + '%</div></div>' +
+          '<div class="stat-card"><div class="stat-label">Avg score</div><div class="stat-value teal">' + (overview.attempts.avgScore || 0).toFixed(1) + '%</div></div>' +
+          '<div class="stat-card"><div class="stat-label">Certificates</div><div class="stat-value">' + fmt(overview.certificates.total) + '</div><div class="stat-meta">' + fmt(overview.certificates.last7d) + ' last 7d</div></div>' +
+          '<div class="stat-card"><div class="stat-label">AI calls (24h)</div><div class="stat-value">' + fmt(overview.ai.callsLast24h) + '</div></div>' +
+        '</div>' +
+
+        '<div class="analytics-grid">' +
+          '<div class="chart-card">' +
+            '<div class="chart-card-header"><h3 class="chart-card-title">Question bank status</h3></div>' +
+            (Object.keys(overview.questions.byStatus || {}).length === 0
+              ? '<div class="breakdown-empty">No questions in the bank yet.</div>'
+              : Object.keys(overview.questions.byStatus).map((k) => {
+                  const count = overview.questions.byStatus[k];
+                  const total = Object.values(overview.questions.byStatus).reduce((a, b) => a + b, 0);
+                  const pct = Math.round((count / total) * 100);
+                  return '<div style="margin-bottom:0.75rem;">' +
+                    '<div style="display:flex;justify-content:space-between;font-size:0.85rem;margin-bottom:4px;"><span style="text-transform:capitalize;color:var(--slate);">' + k.replace(/_/g, ' ') + '</span><span style="font-weight:600;color:var(--navy);">' + count + ' (' + pct + '%)</span></div>' +
+                    '<div class="breakdown-bar"><div class="breakdown-fill" style="width:' + pct + '%;"></div></div>' +
+                  '</div>';
+                }).join('')
+            ) +
+          '</div>' +
+
+          '<div class="chart-card">' +
+            '<div class="chart-card-header"><h3 class="chart-card-title">Popular departments</h3></div>' +
+            (popularDepartments.length === 0
+              ? '<div class="breakdown-empty">No exam activity yet.</div>'
+              : popularDepartments.map((d) => {
+                  const max = popularDepartments[0].attempts || 1;
+                  const pct = Math.round((d.attempts / max) * 100);
+                  return '<div style="margin-bottom:0.75rem;">' +
+                    '<div style="display:flex;justify-content:space-between;font-size:0.85rem;margin-bottom:4px;"><span style="color:var(--slate);">' + ui.escapeHtml(d.name) + '</span><span style="font-weight:600;color:var(--navy);">' + d.attempts + '</span></div>' +
+                    '<div class="breakdown-bar"><div class="breakdown-fill" style="width:' + pct + '%;"></div></div>' +
+                  '</div>';
+                }).join('')
+            ) +
+          '</div>' +
+        '</div>';
+    } catch (err) {
+      shell.content.innerHTML = '<div class="alert alert-error">Failed to load analytics: ' + ui.escapeHtml(err.message) + '</div>';
+    }
+  })();
+</script>
+</body>
+</html>

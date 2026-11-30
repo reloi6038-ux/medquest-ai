@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Users — Admin — MedQuest AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/admin.css" />
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg" />
+</head>
+<body>
+
+<script src="/js/api.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/admin-shared.js"></script>
+<script>
+  (async function () {
+    const { api, ui } = window.MQ;
+    const shell = await window.MQ.admin.initShell({
+      active: 'users',
+      title: 'User management',
+      subtitle: 'Search, view, suspend, promote, or demote accounts',
+    });
+
+    const state = { search: '', role: '', suspended: '', page: 1, limit: 20, total: 0 };
+
+    shell.content.innerHTML =
+      '<div class="admin-filters">' +
+        '<input class="input" id="searchInput" type="text" placeholder="Search by email or name…" />' +
+        '<select class="select" id="roleFilter">' +
+          '<option value="">All roles</option>' +
+          '<option value="player">Players</option>' +
+          '<option value="admin">Admins</option>' +
+        '</select>' +
+        '<select class="select" id="suspendFilter">' +
+          '<option value="">All statuses</option>' +
+          '<option value="false">Active</option>' +
+          '<option value="true">Suspended</option>' +
+        '</select>' +
+      '</div>' +
+      '<div id="usersTableWrap"></div>';
+
+    const searchInput = document.getElementById('searchInput');
+    const roleFilter = document.getElementById('roleFilter');
+    const suspendFilter = document.getElementById('suspendFilter');
+    const wrap = document.getElementById('usersTableWrap');
+
+    let searchTimer;
+    searchInput.addEventListener('input', () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => { state.search = searchInput.value; state.page = 1; load(); }, 300);
+    });
+    roleFilter.addEventListener('change', () => { state.role = roleFilter.value; state.page = 1; load(); });
+    suspendFilter.addEventListener('change', () => { state.suspended = suspendFilter.value; state.page = 1; load(); });
+
+    async function load() {
+      wrap.innerHTML = '<div class="skeleton" style="height:300px;border-radius:14px;"></div>';
+      try {
+        const params = { page: state.page, limit: state.limit };
+        if (state.search) params.search = state.search;
+        if (state.role) params.role = state.role;
+        if (state.suspended !== '') params.suspended = state.suspended;
+
+        const res = await api.get('/admin/users?' + new URLSearchParams(params).toString());
+        const users = res.data.users || [];
+        state.total = res.data.total || 0;
+
+        const rows = users.map((u) => {
+          const susp = u.isSuspended
+            ? '<span class="badge badge-error">Suspended</span>'
+            : '<span class="badge badge-success">Active</span>';
+          const verified = u.isVerified ? '✓' : '<span class="text-muted">—</span>';
+          return '<tr>' +
+            '<td>' +
+              '<div style="font-weight:600;color:var(--navy);">' + ui.escapeHtml(u.fullName) + '</div>' +
+              '<div style="font-size:0.75rem;color:var(--slate-600);">' + ui.escapeHtml(u.email) + '</div>' +
+            '</td>' +
+            '<td><span class="badge badge-' + (u.role === 'admin' ? 'navy' : 'info') + '">' + u.role + '</span></td>' +
+            '<td style="text-align:center;">' + verified + '</td>' +
+            '<td style="text-align:center;">' + (u.xp || 0).toLocaleString() + '</td>' +
+            '<td style="text-align:center;">Lv ' + (u.level || 1) + '</td>' +
+            '<td>' + susp + '</td>' +
+            '<td class="actions-cell">' +
+              '<button class="btn btn-ghost" data-action="view" data-id="' + u._id + '">View</button>' +
+              '<button class="btn btn-ghost" data-action="' + (u.isSuspended ? 'unsuspend' : 'suspend') + '" data-id="' + u._id + '">' + (u.isSuspended ? 'Reactivate' : 'Suspend') + '</button>' +
+              '<button class="btn btn-ghost" data-action="' + (u.role === 'admin' ? 'demote' : 'promote') + '" data-id="' + u._id + '">' + (u.role === 'admin' ? 'Demote' : 'Promote') + '</button>' +
+            '</td>' +
+          '</tr>';
+        }).join('');
+
+        const totalPages = Math.max(1, Math.ceil(state.total / state.limit));
+
+        wrap.innerHTML =
+          '<div class="admin-table-wrap">' +
+            '<table class="admin-table">' +
+              '<thead><tr><th>User</th><th>Role</th><th style="text-align:center;">Verified</th><th style="text-align:center;">XP</th><th style="text-align:center;">Level</th><th>Status</th><th>Actions</th></tr></thead>' +
+              '<tbody>' + (rows || '<tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--slate-600);">No users match these filters.</td></tr>') + '</tbody>' +
+            '</table>' +
+            '<div class="pagination">' +
+              '<button class="btn btn-ghost btn-sm" id="prevPage"' + (state.page <= 1 ? ' disabled' : '') + '>← Prev</button>' +
+              '<span class="pagination-info">Page ' + state.page + ' of ' + totalPages + ' · ' + state.total + ' total</span>' +
+              '<button class="btn btn-ghost btn-sm" id="nextPage"' + (state.page >= totalPages ? ' disabled' : '') + '>Next →</button>' +
+            '</div>' +
+          '</div>';
+
+        wrap.querySelectorAll('[data-action]').forEach((btn) => {
+          btn.addEventListener('click', () => handleAction(btn.dataset.action, btn.dataset.id));
+        });
+        const prevBtn = document.getElementById('prevPage');
+        const nextBtn = document.getElementById('nextPage');
+        if (prevBtn) prevBtn.addEventListener('click', () => { state.page -= 1; load(); });
+        if (nextBtn) nextBtn.addEventListener('click', () => { state.page += 1; load(); });
+      } catch (err) {
+        wrap.innerHTML = '<div class="alert alert-error">Failed to load users: ' + ui.escapeHtml(err.message) + '</div>';
+      }
+    }
+
+    async function handleAction(action, id) {
+      if (action === 'view') {
+        try {
+          const res = await api.get('/admin/users/' + id);
+          const { user, attemptCount, certCount, recentAttempts } = res.data;
+          await ui.showModal({
+            title: user.fullName,
+            bodyHTML:
+              '<div class="settings-display" style="margin-bottom:1rem;">' +
+                '<div class="settings-row"><span class="settings-label">Email</span><span class="settings-value">' + ui.escapeHtml(user.email) + '</span></div>' +
+                '<div class="settings-row"><span class="settings-label">Role</span><span class="settings-value">' + user.role + '</span></div>' +
+                '<div class="settings-row"><span class="settings-label">Status</span><span class="settings-value">' + (user.isSuspended ? 'Suspended' : 'Active') + '</span></div>' +
+                '<div class="settings-row"><span class="settings-label">XP · Level</span><span class="settings-value">' + (user.xp || 0).toLocaleString() + ' · Lv ' + (user.level || 1) + '</span></div>' +
+                '<div class="settings-row"><span class="settings-label">Streak</span><span class="settings-value">' + (user.currentStreak || 0) + ' current / ' + (user.longestStreak || 0) + ' best</span></div>' +
+                '<div class="settings-row"><span class="settings-label">Exams</span><span class="settings-value">' + attemptCount + '</span></div>' +
+                '<div class="settings-row"><span class="settings-label">Certificates</span><span class="settings-value">' + certCount + '</span></div>' +
+                '<div class="settings-row"><span class="settings-label">Joined</span><span class="settings-value">' + ui.formatDate(user.createdAt) + '</span></div>' +
+              '</div>' +
+              (recentAttempts.length > 0
+                ? '<div style="font-size:0.85rem;font-weight:600;color:var(--navy);margin-bottom:0.5rem;">Recent exams</div>' +
+                  recentAttempts.map((a) => '<div style="padding:0.5rem 0;border-bottom:1px solid var(--slate-200);font-size:0.85rem;"><div style="color:var(--navy);">' + ui.escapeHtml(a.examination ? a.examination.title : 'Exam') + '</div><div style="font-size:0.75rem;color:var(--slate-600);">' + ui.formatDate(a.submittedAt) + ' · ' + (a.result ? a.result.percentage.toFixed(1) + '%' : '—') + '</div></div>').join('')
+                : '<div class="text-sm text-muted">No exams taken yet.</div>'),
+            confirmText: 'Close',
+            cancelText: '',
+          });
+        } catch (err) { ui.toast(err.message, 'error'); }
+        return;
+      }
+
+      if (action === 'suspend' || action === 'unsuspend') {
+        const suspended = action === 'suspend';
+        const ok = await ui.showModal({
+          title: suspended ? 'Suspend user?' : 'Reactivate user?',
+          bodyText: suspended ? 'The user will not be able to log in or start exams.' : 'The user will regain access.',
+          confirmText: suspended ? 'Suspend' : 'Reactivate',
+          cancelText: 'Cancel',
+          danger: suspended,
+        });
+        if (!ok) return;
+        try {
+          await api.post('/admin/users/' + id + '/suspend', { suspended });
+          ui.toast(suspended ? 'User suspended' : 'User reactivated', 'success');
+          await load();
+        } catch (err) { ui.toast(err.message, 'error'); }
+        return;
+      }
+
+      if (action === 'promote' || action === 'demote') {
+        const role = action === 'promote' ? 'admin' : 'player';
+        const ok = await ui.showModal({
+          title: 'Change role to ' + role + '?',
+          bodyText: 'This will immediately change their access permissions.',
+          confirmText: 'Change role',
+          cancelText: 'Cancel',
+        });
+        if (!ok) return;
+        try {
+          await api.post('/admin/users/' + id + '/role', { role });
+          ui.toast('Role updated', 'success');
+          await load();
+        } catch (err) { ui.toast(err.message, 'error'); }
+      }
+    }
+
+    await load();
+  })();
+</script>
+</body>
+</html>

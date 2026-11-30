@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Certificates — Admin — MedQuest AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/admin.css" />
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg" />
+</head>
+<body>
+
+<script src="/js/api.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/admin-shared.js"></script>
+<script>
+  (async function () {
+    const { api, ui } = window.MQ;
+    const shell = await window.MQ.admin.initShell({
+      active: 'certificates',
+      title: 'Certificate management',
+      subtitle: 'Search, view, and revoke issued certificates',
+    });
+
+    const state = { search: '', status: '', page: 1, limit: 30, total: 0 };
+
+    shell.content.innerHTML =
+      '<div class="admin-filters">' +
+        '<input class="input" id="searchInput" type="text" placeholder="Search by ID, holder, or exam…" />' +
+        '<select class="select" id="statusFilter">' +
+          '<option value="">All statuses</option>' +
+          '<option value="valid">Valid</option>' +
+          '<option value="revoked">Revoked</option>' +
+        '</select>' +
+      '</div>' +
+      '<div id="statsRow" style="display:flex;gap:1rem;margin-bottom:1rem;flex-wrap:wrap;"></div>' +
+      '<div id="certWrap"></div>';
+
+    const searchInput = document.getElementById('searchInput');
+    const statusFilter = document.getElementById('statusFilter');
+    const wrap = document.getElementById('certWrap');
+    const statsRow = document.getElementById('statsRow');
+
+    let timer;
+    searchInput.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { state.search = searchInput.value; state.page = 1; load(); }, 350); });
+    statusFilter.addEventListener('change', () => { state.status = statusFilter.value; state.page = 1; load(); });
+
+    async function load() {
+      wrap.innerHTML = '<div class="skeleton" style="height:400px;border-radius:14px;"></div>';
+      try {
+        const params = { page: state.page, limit: state.limit };
+        if (state.search) params.search = state.search;
+        if (state.status) params.status = state.status;
+
+        const res = await api.get('/admin/certificates?' + new URLSearchParams(params).toString());
+        const certs = res.data.certificates || [];
+        state.total = res.data.total || 0;
+
+        statsRow.innerHTML =
+          '<div class="stat-card" style="flex:1;min-width:140px;"><div class="stat-label">Total</div><div class="stat-value">' + (res.data.total || 0) + '</div></div>' +
+          '<div class="stat-card" style="flex:1;min-width:140px;"><div class="stat-label">Valid</div><div class="stat-value success">' + (res.data.validCount || 0) + '</div></div>' +
+          '<div class="stat-card" style="flex:1;min-width:140px;"><div class="stat-label">Revoked</div><div class="stat-value" style="color:var(--error);">' + (res.data.revokedCount || 0) + '</div></div>';
+
+        const rows = certs.map((c) => {
+          const isRevoked = c.status === 'revoked';
+          return '<tr>' +
+            '<td><span style="font-family:monospace;font-weight:600;color:var(--navy);">' + ui.escapeHtml(c.certificateId) + '</span></td>' +
+            '<td>' + ui.escapeHtml(c.holderName) + '</td>' +
+            '<td style="max-width:250px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + ui.escapeHtml(c.examinationTitle) + '</td>' +
+            '<td style="text-align:center;">' + (c.score || 0).toFixed(1) + '%</td>' +
+            '<td><span class="badge badge-' + (isRevoked ? 'error' : 'success') + '">' + c.status + '</span></td>' +
+            '<td>' + ui.formatDate(c.issuedAt) + '</td>' +
+            '<td class="actions-cell">' +
+              '<a href="/verify/' + encodeURIComponent(c.certificateId) + '" target="_blank" class="btn btn-ghost">Verify</a>' +
+              (isRevoked ? '' : '<button class="btn btn-danger" data-action="revoke" data-id="' + ui.escapeHtml(c.certificateId) + '">Revoke</button>') +
+            '</td>' +
+          '</tr>';
+        }).join('');
+
+        const totalPages = Math.max(1, Math.ceil(state.total / state.limit));
+
+        wrap.innerHTML =
+          '<div class="admin-table-wrap">' +
+            '<table class="admin-table">' +
+              '<thead><tr><th>Certificate ID</th><th>Holder</th><th>Examination</th><th style="text-align:center;">Score</th><th>Status</th><th>Issued</th><th>Actions</th></tr></thead>' +
+              '<tbody>' + (rows || '<tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--slate-600);">No certificates match these filters.</td></tr>') + '</tbody>' +
+            '</table>' +
+            '<div class="pagination">' +
+              '<button class="btn btn-ghost btn-sm" id="prevPage"' + (state.page <= 1 ? ' disabled' : '') + '>← Prev</button>' +
+              '<span class="pagination-info">Page ' + state.page + ' of ' + totalPages + ' · ' + state.total + ' total</span>' +
+              '<button class="btn btn-ghost btn-sm" id="nextPage"' + (state.page >= totalPages ? ' disabled' : '') + '>Next →</button>' +
+            '</div>' +
+          '</div>';
+
+        wrap.querySelectorAll('[data-action="revoke"]').forEach((btn) => {
+          btn.addEventListener('click', () => handleRevoke(btn.dataset.id));
+        });
+        const prevBtn = document.getElementById('prevPage');
+        const nextBtn = document.getElementById('nextPage');
+        if (prevBtn) prevBtn.addEventListener('click', () => { state.page -= 1; load(); });
+        if (nextBtn) nextBtn.addEventListener('click', () => { state.page += 1; load(); });
+      } catch (err) {
+        wrap.innerHTML = '<div class="alert alert-error">Failed to load: ' + ui.escapeHtml(err.message) + '</div>';
+      }
+    }
+
+    async function handleRevoke(certId) {
+      const confirmed = await ui.showModal({
+        title: 'Revoke certificate?',
+        bodyHTML: '<p class="text-sm">Certificate <strong>' + ui.escapeHtml(certId) + '</strong> will be marked as revoked. The verification page will show it as invalid.</p><div class="field" style="margin-top:1rem;"><label class="label">Reason (stored on certificate)</label><textarea class="textarea" id="revokeReason" placeholder="Why is this being revoked?"></textarea></div>',
+        confirmText: 'Revoke',
+        danger: true,
+      });
+      if (!confirmed) return;
+
+      const reason = (document.getElementById('revokeReason') || {}).value || 'Revoked by admin';
+      try {
+        await api.post('/admin/certificates/' + encodeURIComponent(certId) + '/revoke', { reason });
+        ui.toast('Certificate revoked', 'success');
+        await load();
+      } catch (err) { ui.toast(err.message, 'error'); }
+    }
+
+    await load();
+  })();
+</script>
+</body>
+</html>

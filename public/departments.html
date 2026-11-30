@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Departments — MedQuest AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+  <link rel="stylesheet" href="/css/landing.css" />
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg" />
+</head>
+<body>
+
+<div class="app-shell">
+  <nav class="app-nav">
+    <div class="app-nav-inner">
+      <a href="/" class="brand">
+        <span class="brand-mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20"/></svg></span>
+        <span class="brand-name">MedQuest AI</span>
+      </a>
+      <div class="app-nav-links">
+        <a href="/dashboard.html" class="app-nav-link">Dashboard</a>
+        <a href="/departments.html" class="app-nav-link active">Departments</a>
+        <a href="/leaderboard.html" class="app-nav-link">Leaderboard</a>
+        <a href="/certificates.html" class="app-nav-link">Certificates</a>
+        <a href="/achievements.html" class="app-nav-link">Achievements</a>
+      </div>
+      <div class="app-nav-actions">
+        <div class="app-user-btn" id="userMenu">
+          <div class="avatar avatar-sm" id="userAvatar">?</div>
+          <span class="text-sm font-semibold" id="userName" style="padding-right:0.5rem;">…</span>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="app-main">
+    <div class="page-head">
+      <div class="page-head-text">
+        <h1>Departments</h1>
+        <p>Browse all medical and surgical departments. Pick a specialty to start an exam.</p>
+      </div>
+    </div>
+
+    <div class="card" style="padding: var(--s-4); margin-bottom: var(--s-6); max-width: 480px;">
+      <div class="input-wrap">
+        <input class="input" id="searchInput" type="text" placeholder="Search departments…" style="padding-left: 2.5rem;" />
+        <span style="position:absolute;left:0.875rem;top:50%;transform:translateY(-50%);color:var(--slate-400);">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </span>
+      </div>
+    </div>
+
+    <div id="loading" class="dept-grid">
+      <div class="skeleton skeleton-card"></div>
+      <div class="skeleton skeleton-card"></div>
+      <div class="skeleton skeleton-card"></div>
+      <div class="skeleton skeleton-card"></div>
+    </div>
+
+    <div id="deptGrid" class="dept-grid" style="display:none;"></div>
+    <div id="empty" class="empty" style="display:none;">
+      <div class="empty-title">No departments found</div>
+      <p class="empty-text">Try a different search term.</p>
+    </div>
+  </main>
+</div>
+
+<script src="/js/api.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/app-nav.js"></script>
+<script>
+  (function () {
+    const { auth, api, ui } = window.MQ;
+    if (!auth.requireAuth()) return;
+    window.MQ.nav.init({ active: 'Departments' });
+
+    const params = new URLSearchParams(location.search);
+    const preselect = params.get('dept');
+    if (preselect) {
+      // Redirect to detail page if a specific dept was requested
+      location.replace(`/department-detail.html?dept=${encodeURIComponent(preselect)}`);
+      return;
+    }
+
+    let allDepartments = [];
+    let rendered = [];
+
+    const icons = {
+      'basic-medical-sciences': 'M9 3v2c0 1.1.9 2 2 2h2a2 2 0 0 0 2-2V3M9 21v-2c0-1.1.9-2 2-2h2a2 2 0 0 1 2 2v2M3 9h2a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H3M21 9h-2a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h2',
+      'internal-medicine': 'M4 4h16v16H4zM9 12h6M12 9v6',
+      'surgery': 'M14 4l6 6M9 9l6 6M3 21l6-6M15 3l6 6-4 4-6-6z',
+      'obstetrics-and-gynaecology': 'M12 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 12v10M9 19h6',
+      'paediatrics': 'M12 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM6 20a6 6 0 0 1 12 0M9 21h6',
+      'other-clinical-and-allied-disciplines': 'M12 2v20M2 12h20',
+    };
+    function deptIcon(slug) {
+      const d = icons[slug] || 'M12 2v20M2 12h20';
+      return `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById('deptGrid');
+      const empty = document.getElementById('empty');
+      if (rendered.length === 0) {
+        grid.style.display = 'none';
+        empty.style.display = 'flex';
+        return;
+      }
+      empty.style.display = 'none';
+      grid.style.display = 'grid';
+      grid.innerHTML = rendered.map((d, i) => `
+        <a href="/department-detail.html?dept=${encodeURIComponent(d.slug)}" class="dept-card animate-fade-up" style="animation-delay:${i * 30}ms;text-decoration:none;color:inherit;">
+          <div class="dept-icon">${deptIcon(d.slug)}</div>
+          <div class="dept-name">${ui.escapeHtml(d.name)}</div>
+          <div class="dept-specialties">${d.description ? ui.escapeHtml(d.description) : 'Explore specialties'}</div>
+        </a>
+      `).join('');
+    }
+
+    function filter(q) {
+      const term = (q || '').toLowerCase().trim();
+      if (!term) { rendered = allDepartments.slice(); }
+      else { rendered = allDepartments.filter((d) => d.name.toLowerCase().includes(term) || (d.description || '').toLowerCase().includes(term)); }
+      renderGrid();
+    }
+
+    api.get('/departments').then((res) => {
+      allDepartments = res.data.departments || [];
+      rendered = allDepartments.slice();
+      document.getElementById('loading').style.display = 'none';
+      renderGrid();
+    }).catch((err) => {
+      document.getElementById('loading').style.display = 'none';
+      ui.toast('Failed to load departments: ' + err.message, 'error');
+    });
+
+    document.getElementById('searchInput').addEventListener('input', (e) => filter(e.target.value));
+  })();
+</script>
+</body>
+</html>

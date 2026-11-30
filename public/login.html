@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign in — MedQuest AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/auth.css" />
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg" />
+</head>
+<body>
+
+<div class="auth-page">
+  <aside class="auth-brand-panel">
+    <div class="auth-brand-top">
+      <a href="/" class="auth-brand-link">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20"/></svg>
+        </span>
+        MedQuest AI
+      </a>
+    </div>
+    <div class="auth-brand-content">
+      <h2 class="auth-brand-title">Welcome back.</h2>
+      <p class="auth-brand-subtitle">Pick up where you left off. Your exams, progress, and certificates are waiting.</p>
+      <div class="auth-testimonial">
+        <p class="auth-testimonial-quote">"The detailed answer breakdowns are what finally made cardiology click for me."</p>
+        <div class="auth-testimonial-author">
+          <div class="auth-testimonial-avatar">AO</div>
+          <div>
+            <div class="auth-testimonial-name">Amaka O.</div>
+            <div class="auth-testimonial-role">Medical Student</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div></div>
+  </aside>
+
+  <main class="auth-form-panel">
+    <div class="auth-form-wrap">
+      <div class="auth-header">
+        <h1 class="auth-title">Sign in</h1>
+        <p class="auth-subtitle">Enter your credentials to continue</p>
+      </div>
+
+      <div id="alert" style="display:none;margin-bottom:1rem;"></div>
+
+      <form class="auth-form" id="loginForm" novalidate>
+        <div class="field">
+          <label class="label" for="email">Email</label>
+          <input class="input" type="email" id="email" name="email" required autocomplete="email" placeholder="you@example.com" />
+        </div>
+
+        <div class="field">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <label class="label" for="password">Password</label>
+            <a href="/forgot-password.html" class="text-sm" style="font-weight:500;">Forgot password?</a>
+          </div>
+          <div class="input-wrap">
+            <input class="input" type="password" id="password" name="password" required autocomplete="current-password" placeholder="Your password" />
+            <button type="button" class="input-toggle" data-toggle-password aria-label="Show password">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="auth-actions">
+          <button type="submit" class="btn btn-primary btn-lg btn-block" id="submitBtn">Sign in</button>
+        </div>
+      </form>
+
+      <p class="auth-alt">Don't have an account? <a href="/register.html">Create one free</a></p>
+
+      <div class="auth-footer-links">
+        <a href="/">Home</a>
+        <a href="/about.html">About</a>
+        <a href="/features.html">Features</a>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="/js/api.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/auth-forms.js"></script>
+<script>
+  (function () {
+    // --- DEFENSIVE: prevent native form submission FIRST, before any code that could fail ---
+    const form = document.getElementById('loginForm');
+    const btn = document.getElementById('submitBtn');
+    const alertEl = document.getElementById('alert');
+    if (form) form.addEventListener('submit', (e) => e.preventDefault());
+
+    try {
+      const { auth, forms, ui } = window.MQ;
+
+      // Redirect if already logged in
+      const params = new URLSearchParams(location.search);
+      const next = params.get('next');
+      if (auth.isLoggedIn()) {
+        location.href = next || '/dashboard.html';
+        return;
+      }
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        forms.clearAlert('alert');
+        forms.clearFieldErrors();
+
+        const email = form.email.value.trim();
+        const password = form.password.value;
+
+        if (!email) { forms.setFieldError('email', 'Email required'); return; }
+        if (!password) { forms.setFieldError('password', 'Password required'); return; }
+
+        ui.setLoading(btn, true, 'Signing in…');
+        try {
+          await auth.login(email, password);
+          ui.toast('Welcome back!', 'success');
+          setTimeout(() => { location.href = next || '/dashboard.html'; }, 300);
+        } catch (err) {
+          if (err.code === 'INVALID_CREDENTIALS') {
+            forms.setAlert('alert', 'error', 'Incorrect email or password.');
+          } else if (err.code === 'ACCOUNT_SUSPENDED') {
+            forms.setAlert('alert', 'error', 'Your account has been suspended. Contact support.');
+          } else if (err.code === 'VALIDATION_ERROR') {
+            forms.setAlert('alert', 'error', 'Please check your email and password.');
+          } else {
+            forms.setAlert('alert', 'error', err.message || 'Sign in failed. Please try again.');
+          }
+        } finally {
+          ui.setLoading(btn, false);
+        }
+      });
+    } catch (err) {
+      console.error('[login] initialization failed:', err);
+      if (alertEl) {
+        alertEl.className = 'alert alert-error';
+        alertEl.textContent = 'The page failed to load properly. Please refresh and try again.';
+        alertEl.style.display = 'flex';
+      }
+    }
+  })();
+</script>
+</body>
+</html>

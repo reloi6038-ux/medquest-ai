@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Start exam — MedQuest AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+  <link rel="stylesheet" href="/css/exam.css" />
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg" />
+</head>
+<body>
+
+<div class="app-shell">
+  <nav class="app-nav">
+    <div class="app-nav-inner">
+      <a href="/" class="brand">
+        <span class="brand-mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20"/></svg></span>
+        <span class="brand-name">MedQuest AI</span>
+      </a>
+      <div class="app-nav-links">
+        <a href="/dashboard.html" class="app-nav-link">Dashboard</a>
+        <a href="/departments.html" class="app-nav-link active">Departments</a>
+        <a href="/leaderboard.html" class="app-nav-link">Leaderboard</a>
+        <a href="/certificates.html" class="app-nav-link">Certificates</a>
+        <a href="/achievements.html" class="app-nav-link">Achievements</a>
+      </div>
+      <div class="app-nav-actions">
+        <div class="app-user-btn" id="userMenu">
+          <div class="avatar avatar-sm" id="userAvatar">?</div>
+          <span class="text-sm font-semibold" id="userName" style="padding-right:0.5rem;">…</span>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="app-main">
+    <div class="page-head">
+      <div class="page-head-text">
+        <h1>Start an exam</h1>
+        <p>AI generates fresh questions tailored to your selection — no waiting for admin approval.</p>
+      </div>
+      <a href="/departments.html" class="btn btn-ghost">← Departments</a>
+    </div>
+
+    <div class="settings-form" style="max-width: 640px;">
+      <div id="alert" style="display:none;margin-bottom:1rem;"></div>
+
+      <form id="configForm" novalidate>
+        <div class="field">
+          <label class="label" for="sourceSelect">Question source</label>
+          <select class="select" id="sourceSelect">
+            <option value="ai" selected>🤖 AI-generated (fresh questions for this exam)</option>
+            <option value="bank">📚 Curated bank (existing reviewed questions)</option>
+          </select>
+          <p class="help" id="sourceHelp">Gemini will write your questions on demand. Takes ~15–30 seconds.</p>
+        </div>
+
+        <div class="field">
+          <label class="label" for="deptSelect">Department</label>
+          <select class="select" id="deptSelect" required>
+            <option value="">Loading…</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="label" for="specSelect">Specialty</label>
+          <select class="select" id="specSelect">
+            <option value="">Any specialty (mixed)</option>
+          </select>
+          <p class="help">Leave blank for a mixed department exam.</p>
+        </div>
+
+        <div class="field">
+          <label class="label" for="modeSelect">Mode</label>
+          <select class="select" id="modeSelect">
+            <option value="practice" selected>Practice</option>
+            <option value="timed_challenge">Timed Challenge</option>
+            <option value="examination">Examination</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="label" for="diffSelect">Difficulty</label>
+          <select class="select" id="diffSelect">
+            <option value="">Any difficulty</option>
+            <option value="beginner">Beginner</option>
+            <option value="intermediate">Intermediate</option>
+            <option value="advanced">Advanced</option>
+            <option value="expert">Expert</option>
+          </select>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+          <div class="field">
+            <label class="label" for="countInput">Number of questions</label>
+            <input class="input" type="number" id="countInput" min="1" max="10" value="3" required />
+            <p class="help" id="countHelp">1–10 (AI mode)</p>
+          </div>
+          <div class="field">
+            <label class="label" for="durationInput">Duration (minutes)</label>
+            <input class="input" type="number" id="durationInput" min="1" max="120" value="10" required />
+            <p class="help">1–120 minutes</p>
+          </div>
+        </div>
+
+        <div class="card" style="margin: 1.5rem 0; background: var(--slate-100); border: none;">
+          <div class="text-sm" style="color: var(--slate-600); line-height:1.6;">
+            <strong style="color:var(--navy);">Your exam will include</strong><br/>
+            <span id="preview">…</span>
+          </div>
+        </div>
+
+        <div class="flex gap-3">
+          <button type="submit" class="btn btn-primary btn-lg" id="startBtn">Start exam</button>
+          <a href="/departments.html" class="btn btn-ghost btn-lg">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </main>
+</div>
+
+<!-- Full-screen overlay during AI generation -->
+<div id="generatingOverlay" style="display:none;position:fixed;inset:0;background:linear-gradient(135deg,#102A43 0%,#1a3a56 100%);z-index:9999;align-items:center;justify-content:center;flex-direction:column;color:white;text-align:center;padding:2rem;">
+  <div style="width:72px;height:72px;border-radius:50%;border:4px solid rgba(255,255,255,0.15);border-top-color:#2dd4bf;animation:spin 0.9s linear infinite;margin-bottom:1.5rem;"></div>
+  <div style="font-size:1.5rem;font-weight:700;margin-bottom:0.5rem;">🤖 AI is writing your exam…</div>
+  <div style="font-size:0.95rem;color:#DDF7F0;max-width:480px;line-height:1.6;" id="generatingStatus">
+    Generating questions tailored to your selection.
+    This usually takes 10–25 seconds. If it takes longer, we&apos;ll automatically use curated questions instead.
+  </div>
+  <div style="margin-top:2rem;font-size:0.85rem;color:#94a3b8;">
+    Please keep this tab open.
+  </div>
+</div>
+
+<style>@keyframes spin { to { transform: rotate(360deg); } }</style>
+
+<script src="/js/api.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/app-nav.js"></script>
+<script>
+  (function () {
+    const { auth, api, ui } = window.MQ;
+    if (!auth.requireAuth()) return;
+    window.MQ.nav.init({ active: 'Departments' });
+
+    const params = new URLSearchParams(location.search);
+    const preDeptId = params.get('deptId');
+    const preSpecId = params.get('specId');
+
+    const sourceSelect = document.getElementById('sourceSelect');
+    const sourceHelp = document.getElementById('sourceHelp');
+    const deptSelect = document.getElementById('deptSelect');
+    const specSelect = document.getElementById('specSelect');
+    const modeSelect = document.getElementById('modeSelect');
+    const diffSelect = document.getElementById('diffSelect');
+    const countInput = document.getElementById('countInput');
+    const countHelp = document.getElementById('countHelp');
+    const durationInput = document.getElementById('durationInput');
+    const preview = document.getElementById('preview');
+    const form = document.getElementById('configForm');
+    const startBtn = document.getElementById('startBtn');
+    const alertEl = document.getElementById('alert');
+    const overlay = document.getElementById('generatingOverlay');
+    const overlayStatus = document.getElementById('generatingStatus');
+
+    if (form) form.addEventListener('submit', (e) => e.preventDefault());
+
+    let allDepts = [];
+    let allSpecs = [];
+
+    function isAI() { return sourceSelect.value === 'ai'; }
+
+    function updateSourceUI() {
+      if (isAI()) {
+        sourceHelp.textContent = 'Gemini will write your questions on demand. Takes ~15–30 seconds.';
+        countInput.max = 10;
+        countInput.min = 1;
+        countHelp.textContent = '1–10 (AI mode)';
+        if (Number(countInput.value) > 10) countInput.value = 10;
+      } else {
+        sourceHelp.textContent = 'Uses pre-reviewed questions from the curated bank. Instant.';
+        countInput.max = 50;
+        countHelp.textContent = '1–50 (curated bank)';
+      }
+      updatePreview();
+    }
+
+    function updatePreview() {
+      const deptName = deptSelect.options[deptSelect.selectedIndex]?.text || '—';
+      const specName = specSelect.value ? specSelect.options[specSelect.selectedIndex]?.text : 'mixed';
+      const count = countInput.value || 0;
+      const dur = durationInput.value || 0;
+      const src = isAI() ? 'AI-generated' : 'curated bank';
+      preview.textContent = `${count} questions · ${dur} minutes · ${src} · ${deptName} (${specName})`;
+    }
+
+    async function loadSpecialtiesForDept(deptId) {
+      specSelect.innerHTML = '<option value="">Any specialty (mixed)</option>';
+      if (!deptId) return;
+      try {
+        const res = await api.get(`/specialties/by-department/${deptId}`);
+        allSpecs = res.data.specialties || [];
+        allSpecs.forEach((s) => {
+          const opt = document.createElement('option');
+          opt.value = s._id;
+          opt.textContent = s.name;
+          specSelect.appendChild(opt);
+        });
+      } catch (err) { console.error(err); }
+    }
+
+    api.get('/departments').then(async (res) => {
+      allDepts = res.data.departments || [];
+      deptSelect.innerHTML = '<option value="">Select a department</option>' +
+        allDepts.map((d) => `<option value="${d._id}">${ui.escapeHtml(d.name)}</option>`).join('');
+
+      if (preDeptId) {
+        const match = allDepts.find((d) => d._id === preDeptId);
+        if (match) {
+          deptSelect.value = preDeptId;
+          await loadSpecialtiesForDept(preDeptId);
+          if (preSpecId && allSpecs.find((s) => s._id === preSpecId)) specSelect.value = preSpecId;
+        }
+      }
+      updateSourceUI();
+    }).catch((err) => {
+      if (alertEl) { alertEl.className = 'alert alert-error'; alertEl.textContent = 'Failed to load: ' + err.message; alertEl.style.display = 'flex'; }
+    });
+
+    sourceSelect.addEventListener('change', updateSourceUI);
+    deptSelect.addEventListener('change', async () => { await loadSpecialtiesForDept(deptSelect.value); updatePreview(); });
+    specSelect.addEventListener('change', updatePreview);
+    modeSelect.addEventListener('change', updatePreview);
+    diffSelect.addEventListener('change', updatePreview);
+    countInput.addEventListener('input', updatePreview);
+    durationInput.addEventListener('input', updatePreview);
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (alertEl) alertEl.style.display = 'none';
+
+      const dept = deptSelect.value;
+      if (!dept) { ui.toast('Select a department', 'error'); return; }
+
+      const payload = {
+        department: dept,
+        mode: modeSelect.value,
+        count: Number(countInput.value),
+        durationSeconds: Number(durationInput.value) * 60,
+      };
+      if (specSelect.value) payload.specialty = specSelect.value;
+      if (diffSelect.value) payload.difficulty = diffSelect.value;
+
+      if (isAI()) {
+        // ---- AI on-demand flow ----
+        overlay.style.display = 'flex';
+        const startTs = Date.now();
+        const tick = setInterval(() => {
+          const elapsed = Math.round((Date.now() - startTs) / 1000);
+          if (elapsed > 8) {
+            overlayStatus.innerHTML = `Generating questions… (${elapsed}s)<br/><span style="font-size:0.85rem;opacity:0.85;">Gemini is drafting explanations for each option.</span>`;
+          }
+        }, 1500);
+
+        try {
+          const res = await api.post('/examinations/ai-generate', payload);
+          const examId = res.data.examination._id;
+          const qcount = res.data.examination.totalQuestions;
+          const warning = res.data.warning;
+          const source = res.data.examination.source;
+          clearInterval(tick);
+          if (warning) {
+            overlayStatus.innerHTML = `⚠ ${warning}<br/><span style="font-size:0.85rem;opacity:0.85;">Loading exam with ${qcount} questions…</span>`;
+            setTimeout(() => { location.href = `/exam.html?examId=${examId}`; }, 1400);
+          } else {
+            overlayStatus.innerHTML = `✓ ${qcount} AI-generated questions ready. Loading exam…`;
+            setTimeout(() => { location.href = `/exam.html?examId=${examId}`; }, 400);
+          }
+        } catch (err) {
+          clearInterval(tick);
+          overlay.style.display = 'none';
+          const msg = err.code === 'AI_RATE_LIMITED'
+            ? 'You reached the AI limit (20 generations/hour). Please wait or switch to curated bank.'
+            : err.code === 'AI_GENERATION_FAILED'
+              ? 'AI could not generate questions right now. Try again, or switch to curated bank.'
+              : err.message || 'Failed to generate exam';
+          if (alertEl) { alertEl.className = 'alert alert-error'; alertEl.textContent = msg; alertEl.style.display = 'flex'; }
+          ui.toast(msg, 'error');
+        }
+        return;
+      }
+
+      // ---- Curated bank flow (existing) ----
+      payload.title = `${deptSelect.options[deptSelect.selectedIndex].text} — ${new Date().toLocaleDateString()}`;
+      ui.setLoading(startBtn, true, 'Creating exam…');
+      try {
+        const res = await api.post('/examinations', payload);
+        const examId = res.data.examination._id;
+        ui.toast('Exam ready', 'success', { duration: 1200 });
+        setTimeout(() => { location.href = `/exam.html?examId=${examId}`; }, 250);
+      } catch (err) {
+        ui.setLoading(startBtn, false);
+        if (err.code === 'NO_QUESTIONS_AVAILABLE') {
+          if (alertEl) {
+            alertEl.className = 'alert alert-error';
+            alertEl.textContent = 'No curated questions match those filters. Switch to "AI-generated" for on-demand questions.';
+            alertEl.style.display = 'flex';
+          }
+        } else {
+          ui.toast(err.message || 'Failed', 'error');
+        }
+      }
+    });
+  })();
+</script>
+</body>
+</html>

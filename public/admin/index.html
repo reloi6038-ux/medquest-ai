@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin — MedQuest AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/admin.css" />
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg" />
+</head>
+<body>
+
+<script src="/js/api.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/admin-shared.js"></script>
+<script>
+  (async function () {
+    const { api, ui } = window.MQ;
+    const shell = await window.MQ.admin.initShell({
+      active: 'overview',
+      title: 'Overview',
+      subtitle: 'Platform health and activity at a glance',
+    });
+
+    shell.actions.innerHTML =
+      '<button class="btn btn-ghost btn-sm" id="runDailyBtn">Run daily challenge job</button>' +
+      '<button class="btn btn-ghost btn-sm" id="runCleanupBtn">Run cleanup job</button>';
+
+    function fmt(n) { return Number(n || 0).toLocaleString(); }
+
+    async function loadStats() {
+      try {
+        const res = await api.get('/admin/stats');
+        const { overview, popularDepartments } = res.data;
+
+        shell.content.innerHTML =
+          '<div class="admin-stat-grid">' +
+            '<div class="stat-card"><div class="stat-label">Total players</div><div class="stat-value">' + fmt(overview.users.total) + '</div><div class="stat-meta">' + fmt(overview.users.activeLast24h) + ' active last 24h</div></div>' +
+            '<div class="stat-card"><div class="stat-label">New this week</div><div class="stat-value teal">' + fmt(overview.users.newLast7d) + '</div><div class="stat-meta">+7 days</div></div>' +
+            '<div class="stat-card"><div class="stat-label">Exams taken</div><div class="stat-value">' + fmt(overview.attempts.total) + '</div><div class="stat-meta">' + fmt(overview.attempts.last7d) + ' last 7 days</div></div>' +
+            '<div class="stat-card"><div class="stat-label">Pass rate</div><div class="stat-value success">' + (overview.attempts.passRate || 0).toFixed(1) + '%</div><div class="stat-meta">Avg score ' + (overview.attempts.avgScore || 0).toFixed(1) + '%</div></div>' +
+            '<div class="stat-card"><div class="stat-label">Certificates issued</div><div class="stat-value teal">' + fmt(overview.certificates.total) + '</div><div class="stat-meta">' + fmt(overview.certificates.last7d) + ' last 7 days</div></div>' +
+            '<div class="stat-card"><div class="stat-label">AI calls (24h)</div><div class="stat-value">' + fmt(overview.ai.callsLast24h) + '</div><div class="stat-meta">Gemini API</div></div>' +
+          '</div>' +
+
+          '<div class="card" style="margin-bottom:1.5rem;">' +
+            '<h2 class="dash-section-title" style="margin-bottom:1rem;">Question bank</h2>' +
+            '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1rem;">' +
+              Object.keys(overview.questions.byStatus || {}).map((k) =>
+                '<div style="padding:0.75rem;background:var(--slate-100);border-radius:10px;text-align:center;">' +
+                  '<div style="font-size:1.5rem;font-weight:700;color:var(--navy);">' + fmt(overview.questions.byStatus[k]) + '</div>' +
+                  '<div style="font-size:0.75rem;color:var(--slate-600);text-transform:uppercase;letter-spacing:0.06em;margin-top:4px;">' + k.replace(/_/g, ' ') + '</div>' +
+                '</div>'
+              ).join('') +
+            '</div>' +
+          '</div>' +
+
+          '<div class="card">' +
+            '<h2 class="dash-section-title" style="margin-bottom:1rem;">Popular departments</h2>' +
+            (popularDepartments.length === 0
+              ? '<p class="text-sm text-muted">No exam activity yet.</p>'
+              : popularDepartments.map((d) => {
+                  const max = popularDepartments[0].attempts || 1;
+                  const pct = Math.round((d.attempts / max) * 100);
+                  return '<div style="display:grid;grid-template-columns:1fr 2fr 80px;gap:0.75rem;align-items:center;padding:0.5rem 0;">' +
+                    '<div style="font-size:0.875rem;color:var(--slate);">' + ui.escapeHtml(d.name) + '</div>' +
+                    '<div style="height:20px;background:var(--slate-100);border-radius:999px;overflow:hidden;"><div style="height:100%;width:' + pct + '%;background:linear-gradient(90deg,var(--teal),var(--teal-400));"></div></div>' +
+                    '<div style="text-align:right;font-size:0.75rem;font-weight:600;color:var(--navy);">' + fmt(d.attempts) + '</div>' +
+                    '</div>';
+                }).join('')
+            ) +
+          '</div>';
+      } catch (err) {
+        shell.content.innerHTML = '<div class="alert alert-error">Failed to load stats: ' + ui.escapeHtml(err.message) + '</div>';
+      }
+    }
+
+    await loadStats();
+
+    document.getElementById('runDailyBtn').addEventListener('click', async (e) => {
+      window.MQ.ui.setLoading(e.target, true, 'Running…');
+      try {
+        await api.post('/admin/jobs/daily-challenge', {});
+        ui.toast('Daily challenge job triggered', 'success');
+        await loadStats();
+      } catch (err) { ui.toast(err.message, 'error'); }
+      finally { window.MQ.ui.setLoading(e.target, false); }
+    });
+
+    document.getElementById('runCleanupBtn').addEventListener('click', async (e) => {
+      window.MQ.ui.setLoading(e.target, true, 'Running…');
+      try {
+        await api.post('/admin/jobs/cleanup', {});
+        ui.toast('Cleanup job triggered', 'success');
+      } catch (err) { ui.toast(err.message, 'error'); }
+      finally { window.MQ.ui.setLoading(e.target, false); }
+    });
+  })();
+</script>
+</body>
+</html>

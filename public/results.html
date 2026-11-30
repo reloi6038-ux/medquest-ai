@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Results — MedQuest AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+  <link rel="stylesheet" href="/css/exam.css" />
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg" />
+</head>
+<body>
+
+<div class="app-shell">
+  <nav class="app-nav">
+    <div class="app-nav-inner">
+      <a href="/" class="brand">
+        <span class="brand-mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20"/></svg></span>
+        <span class="brand-name">MedQuest AI</span>
+      </a>
+      <div class="app-nav-links">
+        <a href="/dashboard.html" class="app-nav-link">Dashboard</a>
+        <a href="/departments.html" class="app-nav-link">Departments</a>
+        <a href="/leaderboard.html" class="app-nav-link">Leaderboard</a>
+        <a href="/certificates.html" class="app-nav-link">Certificates</a>
+        <a href="/achievements.html" class="app-nav-link">Achievements</a>
+      </div>
+      <div class="app-nav-actions">
+        <div class="app-user-btn" id="userMenu">
+          <div class="avatar avatar-sm" id="userAvatar">?</div>
+          <span class="text-sm font-semibold" id="userName" style="padding-right:0.5rem;">…</span>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="app-main">
+    <div id="loading">
+      <div class="skeleton" style="height:200px;border-radius:20px;margin-bottom:1.5rem;"></div>
+      <div class="result-grid">
+        <div class="skeleton" style="height:100px;"></div>
+        <div class="skeleton" style="height:100px;"></div>
+        <div class="skeleton" style="height:100px;"></div>
+        <div class="skeleton" style="height:100px;"></div>
+      </div>
+    </div>
+
+    <div id="content" style="display:none;">
+      <div class="result-hero">
+        <div class="result-score" id="scoreValue">0%</div>
+        <div><span class="result-badge" id="resultBadge">—</span></div>
+        <div class="result-subtitle" id="examTitle">Exam</div>
+        <div style="font-size:0.85rem;color:var(--mint-200);margin-top:0.5rem;opacity:0.85;" id="examMeta"></div>
+      </div>
+
+      <div class="result-grid">
+        <div class="result-tile">
+          <div class="result-tile-value correct" id="correctCount">0</div>
+          <div class="result-tile-label">Correct</div>
+        </div>
+        <div class="result-tile">
+          <div class="result-tile-value incorrect" id="incorrectCount">0</div>
+          <div class="result-tile-label">Incorrect</div>
+        </div>
+        <div class="result-tile">
+          <div class="result-tile-value" id="unansweredCount">0</div>
+          <div class="result-tile-label">Unanswered</div>
+        </div>
+        <div class="result-tile">
+          <div class="result-tile-value" id="timeTaken">0:00</div>
+          <div class="result-tile-label">Time taken</div>
+        </div>
+      </div>
+
+      <div id="certCard" style="display:none; margin-bottom: 1.5rem;">
+        <div class="card" style="background: var(--mint); border: 1px solid var(--mint-200); display:flex; align-items:center; gap:1rem; flex-wrap:wrap;">
+          <div style="font-size:2rem;">🏆</div>
+          <div style="flex:1;min-width:200px;">
+            <div class="font-semibold" style="color:var(--navy);">Certificate earned!</div>
+            <div class="text-sm text-muted">View and download it in your certificate gallery.</div>
+          </div>
+          <a href="/certificates.html" class="btn btn-primary">View certificate</a>
+        </div>
+      </div>
+
+      <div class="ai-section">
+        <div class="ai-section-inner">
+          <h3>🤖 AI learning recommendations</h3>
+          <p>Get personalized study recommendations based on this specific exam.</p>
+          <button type="button" class="ai-btn" id="aiRecommendationsBtn">Analyze my performance</button>
+          <div id="aiRecommendations"></div>
+        </div>
+      </div>
+
+      <h2 style="font-size:1.25rem;margin: 2rem 0 1rem;">Question review</h2>
+      <div class="results-filter-bar" id="filterBar"></div>
+      <div id="reviewList"></div>
+
+      <div class="flex gap-3" style="margin-top: 2rem; flex-wrap: wrap;">
+        <a href="/dashboard.html" class="btn btn-ghost">← Dashboard</a>
+        <a href="/analytics.html" class="btn btn-ghost">View analytics</a>
+        <a href="/departments.html" class="btn btn-primary">Take another exam</a>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="/js/api.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/app-nav.js"></script>
+<script src="/js/results.js"></script>
+<script>
+  (function () {
+    if (!window.MQ.auth.isLoggedIn()) {
+      const back = encodeURIComponent(location.pathname + location.search);
+      location.replace('/login.html?next=' + back);
+      return;
+    }
+    window.MQ.nav.init({ active: 'Dashboard' });
+    window.MQ.results.init();
+  })();
+</script>
+</body>
+</html>

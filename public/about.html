@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>About — MedQuest AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/landing.css" />
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg" />
+</head>
+<body>
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="/" class="brand">
+      <span class="brand-mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20"/></svg></span>
+      <span class="brand-name">MedQuest AI</span>
+    </a>
+    <div class="nav-actions">
+      <a href="/login.html" class="btn btn-ghost btn-sm">Sign in</a>
+      <a href="/register.html" class="btn btn-primary btn-sm">Get started</a>
+    </div>
+  </div>
+</nav>
+
+<main class="section">
+  <div class="container-sm">
+    <span class="eyebrow">About</span>
+    <h1 style="font-size:2.5rem;margin-bottom:1rem;">Built for serious medical learners</h1>
+    <p style="font-size:1.125rem;color:var(--slate-600);margin-bottom:1.5rem;">
+      MedQuest AI is a focused medical education platform combining structured
+      examination practice with AI-assisted learning. It is designed for medical
+      students, graduates, and healthcare learners who want rigorous, accountable
+      study tools.
+    </p>
+    <h2 style="font-size:1.5rem;margin:2rem 0 1rem;">What we do</h2>
+    <ul class="stack">
+      <li>• Timed, server-verified examinations across 70+ specialties.</li>
+      <li>• AI-generated question drafts, admin-reviewed before publishing.</li>
+      <li>• Detailed per-question explanations and learning objectives.</li>
+      <li>• Certificates of completion with public QR verification.</li>
+      <li>• Gamified progress: XP, levels, streaks, achievements, leaderboards.</li>
+    </ul>
+    <h2 style="font-size:1.5rem;margin:2rem 0 1rem;" id="privacy">Privacy</h2>
+    <p style="color:var(--slate-600);">We store only what we need to run the platform. We never sell data. AI requests are logged with hashed prompts, never raw text.</p>
+    <h2 style="font-size:1.5rem;margin:2rem 0 1rem;" id="terms">Terms</h2>
+    <p style="color:var(--slate-600);">Certificates issued by MedQuest AI recognize completion of an educational knowledge assessment. They are not accredited medical qualifications, professional licences, or authorization to practise medicine.</p>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="container">
+    <div class="footer-bottom">
+      <span>© <span id="year"></span> MedQuest AI.</span>
+      <span><a href="/">Back to home</a></span>
+    </div>
+  </div>
+</footer>
+<script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+</body>
+</html>

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Create account — MedQuest AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/auth.css" />
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg" />
+</head>
+<body>
+
+<div class="auth-page">
+  <aside class="auth-brand-panel">
+    <div class="auth-brand-top">
+      <a href="/" class="auth-brand-link">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20"/></svg>
+        </span>
+        MedQuest AI
+      </a>
+    </div>
+    <div class="auth-brand-content">
+      <h2 class="auth-brand-title">Start mastering medicine.</h2>
+      <p class="auth-brand-subtitle">Practice across 70+ specialties with AI-reviewed questions, timed exams, and verified certificates.</p>
+      <div class="auth-testimonial">
+        <p class="auth-testimonial-quote">"I went from 65% to 91% on my surgical rotations using the daily challenge alone."</p>
+        <div class="auth-testimonial-author">
+          <div class="auth-testimonial-avatar">TM</div>
+          <div>
+            <div class="auth-testimonial-name">Tunde M.</div>
+            <div class="auth-testimonial-role">Surgical Resident</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div></div>
+  </aside>
+
+  <main class="auth-form-panel">
+    <div class="auth-form-wrap">
+      <div class="auth-header">
+        <h1 class="auth-title">Create your account</h1>
+        <p class="auth-subtitle">Free to start. No credit card required.</p>
+      </div>
+
+      <div id="alert" style="display:none;margin-bottom:1rem;"></div>
+
+      <form class="auth-form" id="registerForm" novalidate>
+        <div class="field">
+          <label class="label" for="fullName">Full name</label>
+          <input class="input" type="text" id="fullName" name="fullName" required autocomplete="name" placeholder="Your full name" maxlength="100" />
+        </div>
+
+        <div class="field">
+          <label class="label" for="email">Email</label>
+          <input class="input" type="email" id="email" name="email" required autocomplete="email" placeholder="you@example.com" />
+        </div>
+
+        <div class="field">
+          <label class="label" for="password">Password</label>
+          <div class="input-wrap">
+            <input class="input" type="password" id="password" name="password" required autocomplete="new-password" placeholder="At least 8 characters" minlength="8" />
+            <button type="button" class="input-toggle" data-toggle-password aria-label="Show password">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <div class="pw-strength" id="pwMeter">
+            <div class="pw-strength-bar"></div>
+            <div class="pw-strength-bar"></div>
+            <div class="pw-strength-bar"></div>
+            <div class="pw-strength-bar"></div>
+          </div>
+          <p class="help">Must contain a letter and a number, at least 8 characters.</p>
+        </div>
+
+        <div class="auth-actions">
+          <button type="submit" class="btn btn-primary btn-lg btn-block" id="submitBtn">Create account</button>
+        </div>
+
+        <p class="help" style="text-align:center;margin-top:0.5rem;">
+          By creating an account, you agree that MedQuest AI provides educational content only — not medical advice.
+        </p>
+      </form>
+
+      <p class="auth-alt">Already have an account? <a href="/login.html">Sign in</a></p>
+
+      <div class="auth-footer-links">
+        <a href="/">Home</a>
+        <a href="/about.html">About</a>
+        <a href="/features.html">Features</a>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="/js/api.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/auth-forms.js"></script>
+<script>
+  (function () {
+    // --- DEFENSIVE: prevent native form submission FIRST ---
+    const form = document.getElementById('registerForm');
+    const btn = document.getElementById('submitBtn');
+    const alertEl = document.getElementById('alert');
+    if (form) form.addEventListener('submit', (e) => e.preventDefault());
+
+    try {
+      const { auth, forms, ui } = window.MQ;
+
+      if (auth.isLoggedIn()) { location.href = '/dashboard.html'; return; }
+
+      forms.bindPasswordStrength('password', 'pwMeter');
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        forms.clearAlert('alert');
+        forms.clearFieldErrors();
+
+        const fullName = form.fullName.value.trim();
+        const email = form.email.value.trim();
+        const password = form.password.value;
+
+        let hasError = false;
+        if (fullName.length < 2) { forms.setFieldError('fullName', 'Full name must be at least 2 characters'); hasError = true; }
+        if (!/^\S+@\S+\.\S+$/.test(email)) { forms.setFieldError('email', 'Enter a valid email address'); hasError = true; }
+        if (password.length < 8) { forms.setFieldError('password', 'Password must be at least 8 characters'); hasError = true; }
+        else if (!/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
+          forms.setFieldError('password', 'Password must contain a letter and a number'); hasError = true;
+        }
+        if (hasError) return;
+
+        ui.setLoading(btn, true, 'Creating account…');
+        try {
+          await auth.register({ email, fullName, password });
+          ui.toast('Account created! Welcome to MedQuest AI.', 'success');
+          setTimeout(() => { location.href = '/dashboard.html'; }, 500);
+        } catch (err) {
+          if (err.code === 'EMAIL_TAKEN') {
+            forms.setFieldError('email', 'An account with this email already exists');
+            forms.setAlert('alert', 'error', 'This email is already registered. Try signing in instead.');
+          } else if (err.code === 'VALIDATION_ERROR' && err.details) {
+            const msgs = err.details.map((d) => d.message).join('. ');
+            forms.setAlert('alert', 'error', msgs);
+          } else {
+            forms.setAlert('alert', 'error', err.message || 'Registration failed. Please try again.');
+          }
+        } finally {
+          ui.setLoading(btn, false);
+        }
+      });
+    } catch (err) {
+      console.error('[register] initialization failed:', err);
+      if (alertEl) {
+        alertEl.className = 'alert alert-error';
+        alertEl.textContent = 'The page failed to load properly. Please refresh and try again.';
+        alertEl.style.display = 'flex';
+      }
+    }
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Generator — Admin — MedQuest AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/admin.css" />
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg" />
+</head>
+<body>
+
+<script src="/js/api.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/admin-shared.js"></script>
+<script>
+  (async function () {
+    const { api, ui } = window.MQ;
+    const shell = await window.MQ.admin.initShell({
+      active: 'ai-generator',
+      title: 'AI question generator',
+      subtitle: 'Generate, review, and publish questions in one workflow',
+    });
+
+    let departments = [], specialties = [], generatedQuestions = [];
+
+    shell.content.innerHTML =
+      '<div class="ai-gen-grid">' +
+        '<div>' +
+          '<div class="settings-form" style="max-width:none;">' +
+            '<div id="alert" style="display:none;margin-bottom:1rem;"></div>' +
+            '<div class="field">' +
+              '<label class="label" for="deptSel">Department</label>' +
+              '<select class="select" id="deptSel"><option value="">Loading…</option></select>' +
+            '</div>' +
+            '<div class="field">' +
+              '<label class="label" for="specSel">Specialty</label>' +
+              '<select class="select" id="specSel"><option value="">Any specialty</option></select>' +
+            '</div>' +
+            '<div class="field">' +
+              '<label class="label" for="diffSel">Difficulty</label>' +
+              '<select class="select" id="diffSel">' +
+                '<option value="beginner">Beginner</option>' +
+                '<option value="intermediate" selected>Intermediate</option>' +
+                '<option value="advanced">Advanced</option>' +
+                '<option value="expert">Expert</option>' +
+              '</select>' +
+            '</div>' +
+            '<div class="field">' +
+              '<label class="label" for="fmtSel">Format</label>' +
+              '<select class="select" id="fmtSel">' +
+                '<option value="clinical_case">Clinical case</option>' +
+                '<option value="theoretical">Theoretical</option>' +
+              '</select>' +
+            '</div>' +
+            '<div class="field">' +
+              '<label class="label" for="countSel">Number of questions</label>' +
+              '<input class="input" id="countSel" type="number" min="1" max="10" value="3" />' +
+              '<p class="help">1–10 per batch (free tier ~15 RPM)</p>' +
+            '</div>' +
+            '<button class="btn btn-primary btn-lg btn-block" id="genBtn" style="margin-top:1rem;">Generate questions</button>' +
+          '</div>' +
+        '</div>' +
+        '<div>' +
+          '<div class="ai-gen-preview" id="preview">' +
+            '<div class="empty" style="padding:2rem 1rem;">' +
+              '<div class="empty-title">Generated questions appear here</div>' +
+              '<p class="empty-text">Fill the form and click Generate to start.</p>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    const deptSel = document.getElementById('deptSel');
+    const specSel = document.getElementById('specSel');
+    const diffSel = document.getElementById('diffSel');
+    const fmtSel = document.getElementById('fmtSel');
+    const countSel = document.getElementById('countSel');
+    const genBtn = document.getElementById('genBtn');
+    const preview = document.getElementById('preview');
+    const alertEl = document.getElementById('alert');
+
+    // Load departments
+    try {
+      const res = await api.get('/departments');
+      departments = res.data.departments || [];
+      deptSel.innerHTML = '<option value="">Select a department</option>' +
+        departments.map((d) => '<option value="' + d._id + '">' + ui.escapeHtml(d.name) + '</option>').join('');
+    } catch (err) {
+      alertEl.className = 'alert alert-error'; alertEl.textContent = 'Failed to load departments'; alertEl.style.display = 'flex';
+    }
+
+    deptSel.addEventListener('change', async () => {
+      specSel.innerHTML = '<option value="">Any specialty</option>';
+      if (!deptSel.value) return;
+      try {
+        const res = await api.get('/specialties/by-department/' + deptSel.value);
+        specialties = res.data.specialties || [];
+        specialties.forEach((s) => {
+          const opt = document.createElement('option');
+          opt.value = s._id;
+          opt.textContent = s.name;
+          specSel.appendChild(opt);
+        });
+      } catch {}
+    });
+
+    function renderGenerated() {
+      if (generatedQuestions.length === 0) {
+        preview.innerHTML = '<div class="empty"><div class="empty-title">Generated questions appear here</div><p class="empty-text">Fill the form and click Generate to start.</p></div>';
+        return;
+      }
+      preview.innerHTML =
+        '<div class="flex items-center justify-between" style="margin-bottom:1rem;">' +
+          '<div style="font-weight:600;color:var(--navy);">' + generatedQuestions.length + ' generated</div>' +
+          '<button class="btn btn-primary btn-sm" id="publishAllBtn">Publish all as drafts</button>' +
+        '</div>' +
+        generatedQuestions.map((q, i) =>
+          '<div class="ai-q-card" data-index="' + i + '">' +
+            '<div class="ai-q-text">' + ui.escapeHtml(q.text) + '</div>' +
+            (q.options || []).map((o) =>
+              '<div class="ai-q-option ' + (o.isCorrect ? 'correct' : '') + '">' + o.label + '. ' + ui.escapeHtml(o.text) + (o.isCorrect ? ' ✓' : '') + '</div>'
+            ).join('') +
+            (q.explanation && q.explanation.correctReason
+              ? '<div class="ai-q-explanation"><strong>Why:</strong> ' + ui.escapeHtml(q.explanation.correctReason) + '</div>'
+              : '') +
+          '</div>'
+        ).join('');
+
+      const publishBtn = document.getElementById('publishAllBtn');
+      if (publishBtn) publishBtn.addEventListener('click', publishAll);
+    }
+
+    async function publishAll() {
+      const deptId = deptSel.value;
+      const specId = specSel.value;
+      if (!deptId) { ui.toast('Select a department first', 'warning'); return; }
+
+      const created = [];
+      const failed = [];
+      for (const q of generatedQuestions) {
+        try {
+          const body = {
+            department: deptId,
+            specialty: specId || undefined,
+            text: q.text,
+            type: 'single_best_answer',
+            difficulty: q.difficulty || diffSel.value,
+            options: (q.options || []).map((o) => ({ label: o.label, text: o.text, isCorrect: o.isCorrect })),
+            explanation: q.explanation || {},
+            status: 'pending_review',
+            source: 'ai_generated',
+          };
+          if (!specId) {
+            // Need a specialty id — use first specialty of the department
+            const res = await api.get('/specialties/by-department/' + deptId);
+            const specs = res.data.specialties || [];
+            if (specs.length > 0) body.specialty = specs[0]._id;
+          }
+          const res = await api.post('/questions', body);
+          created.push(res.data.question._id);
+        } catch (err) {
+          failed.push({ text: q.text.slice(0, 50), error: err.message });
+        }
+      }
+
+      if (created.length > 0) {
+        ui.toast('Saved ' + created.length + ' as pending review', 'success');
+        setTimeout(() => { location.href = '/admin/pending.html'; }, 1000);
+      }
+      if (failed.length > 0) {
+        alertEl.className = 'alert alert-error';
+        alertEl.innerHTML = '<strong>' + failed.length + ' failed:</strong><br/>' + failed.map((f) => ui.escapeHtml(f.text) + ' — ' + ui.escapeHtml(f.error)).join('<br/>');
+        alertEl.style.display = 'flex';
+      }
+    }
+
+    genBtn.addEventListener('click', async () => {
+      if (alertEl) alertEl.style.display = 'none';
+      const deptId = deptSel.value;
+      if (!deptId) { ui.toast('Select a department', 'warning'); return; }
+
+      const payload = {
+        departmentId: deptId,
+        specialtyId: specSel.value || undefined,
+        difficulty: diffSel.value,
+        count: Number(countSel.value) || 3,
+        format: fmtSel.value,
+        type: 'single_best_answer',
+      };
+
+      window.MQ.ui.setLoading(genBtn, true, 'Generating…');
+      preview.innerHTML = '<div class="skeleton" style="height:200px;border-radius:10px;"></div>';
+      try {
+        const res = await api.post('/ai/generate-questions', payload);
+        generatedQuestions = res.data.questions || [];
+        renderGenerated();
+        ui.toast('Generated ' + generatedQuestions.length + ' questions', 'success');
+      } catch (err) {
+        preview.innerHTML = '<div class="alert alert-error">Generation failed: ' + ui.escapeHtml(err.message) + '</div>';
+      } finally {
+        window.MQ.ui.setLoading(genBtn, false);
+      }
+    });
+  })();
+</script>
+</body>
+</html>

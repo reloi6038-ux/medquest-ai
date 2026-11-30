@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pending Review — Admin — MedQuest AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/admin.css" />
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg" />
+</head>
+<body>
+
+<script src="/js/api.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/admin-shared.js"></script>
+<script>
+  (async function () {
+    const { api, ui } = window.MQ;
+    const shell = await window.MQ.admin.initShell({
+      active: 'pending',
+      title: 'Pending review',
+      subtitle: 'AI-generated questions awaiting approval',
+    });
+
+    const state = { page: 1, limit: 10, total: 0 };
+
+    shell.content.innerHTML = '<div id="pendingWrap"></div>';
+    const wrap = document.getElementById('pendingWrap');
+
+    async function load() {
+      wrap.innerHTML = '<div class="skeleton" style="height:400px;border-radius:14px;"></div>';
+      try {
+        const res = await api.get('/admin/questions/pending?page=' + state.page + '&limit=' + state.limit);
+        const questions = res.data.questions || [];
+        state.total = res.data.total || 0;
+
+        if (questions.length === 0) {
+          wrap.innerHTML =
+            '<div class="empty" style="padding:4rem 1rem;">' +
+              '<div class="empty-icon">✓</div>' +
+              '<div class="empty-title">Nothing to review</div>' +
+              '<p class="empty-text">All AI-generated questions have been reviewed.</p>' +
+              '<a href="/admin/ai-generator.html" class="btn btn-primary">Generate more with AI</a>' +
+            '</div>';
+          return;
+        }
+
+        wrap.innerHTML = questions.map((q) => {
+          const correctCount = (q.options || []).filter((o) => o.isCorrect).length;
+          const optionsHtml = (q.options || []).map((o) =>
+            '<div class="ai-q-option ' + (o.isCorrect ? 'correct' : '') + '">' + o.label + '. ' + ui.escapeHtml(o.text) + (o.isCorrect ? ' ✓' : '') + '</div>'
+          ).join('');
+          return '<div class="ai-q-card" style="margin-bottom:1rem;">' +
+            '<div class="flex items-center gap-2" style="margin-bottom:0.75rem;flex-wrap:wrap;">' +
+              '<span class="badge badge-warning">' + (q.source === 'ai_generated' ? '🤖 AI-generated' : 'Manual') + '</span>' +
+              '<span class="badge badge-info" style="text-transform:capitalize;">' + (q.difficulty || '') + '</span>' +
+              '<span class="badge badge-navy">' + (q.department ? ui.escapeHtml(q.department.name) : '—') + '</span>' +
+              '<span class="badge badge-mint">' + (q.specialty ? ui.escapeHtml(q.specialty.name) : '—') + '</span>' +
+              (correctCount > 1 ? '<span class="badge badge-error">⚠ ' + correctCount + ' correct answers</span>' : '') +
+            '</div>' +
+            '<div class="ai-q-text">' + ui.escapeHtml(q.text) + '</div>' +
+            '<div>' + optionsHtml + '</div>' +
+            (q.explanation && q.explanation.correctReason
+              ? '<div class="ai-q-explanation"><strong>Explanation:</strong> ' + ui.escapeHtml(q.explanation.correctReason) + '</div>'
+              : '<div class="ai-q-explanation" style="color:var(--warning);">⚠ No explanation provided</div>') +
+            '<div class="flex gap-2" style="margin-top:1rem;flex-wrap:wrap;">' +
+              '<button class="btn btn-primary btn-sm" data-action="approve-publish" data-id="' + q._id + '">Approve & publish</button>' +
+              '<button class="btn btn-ghost btn-sm" data-action="approve" data-id="' + q._id + '">Approve (hold)</button>' +
+              '<button class="btn btn-danger btn-sm" data-action="reject" data-id="' + q._id + '">Reject</button>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+
+        wrap.querySelectorAll('[data-action]').forEach((btn) => {
+          btn.addEventListener('click', () => handleAction(btn.dataset.action, btn.dataset.id));
+        });
+      } catch (err) {
+        wrap.innerHTML = '<div class="alert alert-error">Failed to load: ' + ui.escapeHtml(err.message) + '</div>';
+      }
+    }
+
+    async function handleAction(action, id) {
+      if (action === 'approve-publish') {
+        try { await api.post('/admin/questions/' + id + '/approve-publish', { notes: 'Auto-approved via admin panel' }); ui.toast('Published', 'success'); await load(); }
+        catch (err) { ui.toast(err.message, 'error'); }
+      } else if (action === 'approve') {
+        try { await api.post('/admin/questions/' + id + '/approve', { notes: 'Approved via admin panel' }); ui.toast('Approved', 'success'); await load(); }
+        catch (err) { ui.toast(err.message, 'error'); }
+      } else if (action === 'reject') {
+        const reason = prompt('Reason for rejection (optional):') || '';
+        try { await api.post('/admin/questions/' + id + '/reject', { notes: reason }); ui.toast('Rejected', 'success'); await load(); }
+        catch (err) { ui.toast(err.message, 'error'); }
+      }
+    }
+
+    await load();
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Logs — MedQuest AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/admin.css" />
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg" />
+</head>
+<body>
+
+<script src="/js/api.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/admin-shared.js"></script>
+<script>
+  (async function () {
+    const { api, ui } = window.MQ;
+    const shell = await window.MQ.admin.initShell({
+      active: 'logs',
+      title: 'Admin activity log',
+      subtitle: 'Immutable audit trail of every admin action',
+    });
+
+    const state = { action: '', targetType: '', page: 1, limit: 30, total: 0 };
+
+    shell.content.innerHTML =
+      '<div class="admin-filters">' +
+        '<select class="select" id="actionFilter">' +
+          '<option value="">All actions</option>' +
+          '<option value="login">Login</option>' +
+          '<option value="update">Update</option>' +
+          '<option value="create">Create</option>' +
+          '<option value="delete">Delete</option>' +
+          '<option value="approve">Approve</option>' +
+          '<option value="reject">Reject</option>' +
+          '<option value="publish">Publish</option>' +
+          '<option value="revoke">Revoke</option>' +
+          '<option value="user_suspend">User suspend</option>' +
+          '<option value="user_activate">User activate</option>' +
+          '<option value="config_change">Config change</option>' +
+        '</select>' +
+        '<select class="select" id="typeFilter">' +
+          '<option value="">All targets</option>' +
+          '<option value="User">User</option>' +
+          '<option value="Question">Question</option>' +
+          '<option value="Certificate">Certificate</option>' +
+          '<option value="Job">Job</option>' +
+        '</select>' +
+      '</div>' +
+      '<div id="logsWrap"></div>';
+
+    const actionFilter = document.getElementById('actionFilter');
+    const typeFilter = document.getElementById('typeFilter');
+    const wrap = document.getElementById('logsWrap');
+
+    actionFilter.addEventListener('change', () => { state.action = actionFilter.value; state.page = 1; load(); });
+    typeFilter.addEventListener('change', () => { state.targetType = typeFilter.value; state.page = 1; load(); });
+
+    async function load() {
+      wrap.innerHTML = '<div class="skeleton" style="height:400px;border-radius:14px;"></div>';
+      try {
+        const params = { page: state.page, limit: state.limit };
+        if (state.action) params.action = state.action;
+        if (state.targetType) params.targetType = state.targetType;
+
+        const res = await api.get('/admin/logs?' + new URLSearchParams(params).toString());
+        const logs = res.data.logs || [];
+        state.total = res.data.total || 0;
+
+        const rows = logs.map((l) => {
+          const actorName = l.actor ? l.actor.fullName : 'Unknown';
+          const actorEmail = l.actor ? l.actor.email : '';
+          return '<tr>' +
+            '<td style="font-size:0.8rem;white-space:nowrap;">' + ui.formatDateTime(l.createdAt) + '</td>' +
+            '<td><div style="font-weight:500;color:var(--navy);font-size:0.85rem;">' + ui.escapeHtml(actorName) + '</div><div style="font-size:0.7rem;color:var(--slate-600);">' + ui.escapeHtml(actorEmail) + '</div></td>' +
+            '<td><span class="badge badge-info">' + (l.action || '').replace(/_/g, ' ') + '</span></td>' +
+            '<td style="font-size:0.8rem;color:var(--slate);max-width:400px;">' + ui.escapeHtml(l.summary || '') + '</td>' +
+            '<td style="font-size:0.75rem;color:var(--slate-600);">' + (l.targetType ? ui.escapeHtml(l.targetType) : '—') + '</td>' +
+          '</tr>';
+        }).join('');
+
+        const totalPages = Math.max(1, Math.ceil(state.total / state.limit));
+
+        wrap.innerHTML =
+          '<div class="admin-table-wrap">' +
+            '<table class="admin-table">' +
+              '<thead><tr><th>When</th><th>Actor</th><th>Action</th><th>Summary</th><th>Target</th></tr></thead>' +
+              '<tbody>' + (rows || '<tr><td colspan="5" style="text-align:center;padding:2rem;color:var(--slate-600);">No log entries match these filters.</td></tr>') + '</tbody>' +
+            '</table>' +
+            '<div class="pagination">' +
+              '<button class="btn btn-ghost btn-sm" id="prevPage"' + (state.page <= 1 ? ' disabled' : '') + '>← Prev</button>' +
+              '<span class="pagination-info">Page ' + state.page + ' of ' + totalPages + ' · ' + state.total + ' entries</span>' +
+              '<button class="btn btn-ghost btn-sm" id="nextPage"' + (state.page >= totalPages ? ' disabled' : '') + '>Next →</button>' +
+            '</div>' +
+          '</div>';
+
+        const prevBtn = document.getElementById('prevPage');
+        const nextBtn = document.getElementById('nextPage');
+        if (prevBtn) prevBtn.addEventListener('click', () => { state.page -= 1; load(); });
+        if (nextBtn) nextBtn.addEventListener('click', () => { state.page += 1; load(); });
+      } catch (err) {
+        wrap.innerHTML = '<div class="alert alert-error">Failed to load: ' + ui.escapeHtml(err.message) + '</div>';
+      }
+    }
+
+    await load();
+  })();
+</script>
+</body>
+</html>

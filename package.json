@@ -1,0 +1,25 @@
+{
+  "name": "medquest-ai",
+  "version": "1.0.0",
+  "description": "MedQuest AI - AI-powered medical and surgical quiz platform",
+  "main": "server.js",
+  "engines": {
+    "node": ">=20.0.0 <23.0.0",
+    "npm": ">=10.0.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "jest --runInBand --detectOpenHandles --forceExit",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage",
+    "seed:departments": "node scripts/seedDepartments.js",
+    "seed:achievements": "node scripts/seedAchievements.js",
+    "seed:questions": "node scripts/seedSampleQuestions.js",
+    "seed:ai": "node scripts/aiSeedQuestions.js"
+  },
+  "keywords": ["medical", "education", "quiz", "ai", "gemini", "express", "mongodb"],
+  "author": "",
+  "license": "MIT",
+  "private": true
+}

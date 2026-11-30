@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Profile — MedQuest AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg" />
+</head>
+<body>
+
+<div class="app-shell">
+  <nav class="app-nav">
+    <div class="app-nav-inner">
+      <a href="/" class="brand">
+        <span class="brand-mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20"/></svg></span>
+        <span class="brand-name">MedQuest AI</span>
+      </a>
+      <div class="app-nav-links">
+        <a href="/dashboard.html" class="app-nav-link">Dashboard</a>
+        <a href="/departments.html" class="app-nav-link">Departments</a>
+        <a href="/leaderboard.html" class="app-nav-link">Leaderboard</a>
+        <a href="/certificates.html" class="app-nav-link">Certificates</a>
+        <a href="/achievements.html" class="app-nav-link">Achievements</a>
+      </div>
+      <div class="app-nav-actions">
+        <div class="app-user-btn" id="userMenu">
+          <div class="avatar avatar-sm" id="userAvatar">?</div>
+          <span class="text-sm font-semibold" id="userName" style="padding-right:0.5rem;">…</span>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="app-main">
+    <div class="page-head">
+      <div class="page-head-text">
+        <h1>Your profile</h1>
+        <p>Level progression, stats, and account information</p>
+      </div>
+      <a href="/settings.html" class="btn btn-ghost">Edit settings</a>
+    </div>
+
+    <div class="profile-header" id="profileHeader">
+      <div class="profile-avatar" id="profileAvatar">?</div>
+      <div class="profile-info">
+        <h2 class="profile-name" id="profileName">…</h2>
+        <div class="profile-meta">
+          <span id="profileEmail">…</span>
+          <span id="profileJoined">…</span>
+        </div>
+        <div class="profile-actions">
+          <span class="badge badge-mint" id="profileLevel">Level 1</span>
+          <span class="badge badge-navy" id="profileRank">Not ranked</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-card"><div class="stat-label">Total XP</div><div class="stat-value teal" id="statXp">0</div></div>
+      <div class="stat-card"><div class="stat-label">Current streak</div><div class="stat-value" id="statStreak">0</div><div class="stat-meta">Best: <span id="statBestStreak">0</span></div></div>
+      <div class="stat-card"><div class="stat-label">Exams taken</div><div class="stat-value" id="statAttempts">0</div></div>
+      <div class="stat-card"><div class="stat-label">Pass rate</div><div class="stat-value success" id="statPassRate">0%</div></div>
+    </div>
+
+    <div class="card">
+      <h2 class="dash-section-title" style="margin-bottom:1rem;">About</h2>
+      <p class="text-muted" id="profileBio">No bio yet. <a href="/settings.html">Add one in settings →</a></p>
+    </div>
+  </main>
+</div>
+
+<script src="/js/api.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/app-nav.js"></script>
+<script>
+  (function () {
+    const { auth, api, ui } = window.MQ;
+    if (!auth.requireAuth()) return;
+    window.MQ.nav.init({ active: '' });
+
+    Promise.allSettled([
+      api.get('/profile/me'),
+      api.get('/analytics/me'),
+    ]).then((results) => {
+      const [profileRes, analyticsRes] = results;
+
+      if (profileRes.status === 'fulfilled' && profileRes.value?.data) {
+        const { user, levelProgress, rank } = profileRes.value.data;
+        document.getElementById('profileName').textContent = user.fullName;
+        document.getElementById('profileEmail').textContent = user.email;
+        document.getElementById('profileJoined').textContent = `Joined ${ui.formatDate(user.createdAt)}`;
+        document.getElementById('profileAvatar').textContent = ui.initials(user.fullName);
+        document.getElementById('profileAvatar').style.background = 'linear-gradient(135deg, var(--teal), var(--teal-600))';
+        document.getElementById('profileAvatar').style.color = 'white';
+        document.getElementById('profileLevel').textContent = `Level ${levelProgress.level}`;
+        if (rank && rank.rank) document.getElementById('profileRank').textContent = `Global rank #${rank.rank}`;
+
+        document.getElementById('statXp').textContent = ui.formatNumber(user.xp || 0);
+        document.getElementById('statStreak').textContent = user.currentStreak || 0;
+        document.getElementById('statBestStreak').textContent = user.longestStreak || 0;
+
+        if (user.profile?.bio) {
+          document.getElementById('profileBio').textContent = user.profile.bio;
+        }
+      }
+
+      if (analyticsRes.status === 'fulfilled' && analyticsRes.value?.data) {
+        const { overview } = analyticsRes.value.data;
+        document.getElementById('statAttempts').textContent = overview.totalAttempts || 0;
+        document.getElementById('statPassRate').textContent = `${(overview.passRate || 0).toFixed(0)}%`;
+      }
+    });
+  })();
+</script>
+</body>
+</html>

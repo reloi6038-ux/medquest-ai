@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Notifications — MedQuest AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+  <link rel="stylesheet" href="/css/gamification.css" />
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg" />
+</head>
+<body>
+
+<div class="app-shell">
+  <nav class="app-nav">
+    <div class="app-nav-inner">
+      <a href="/" class="brand">
+        <span class="brand-mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20"/></svg></span>
+        <span class="brand-name">MedQuest AI</span>
+      </a>
+      <div class="app-nav-links">
+        <a href="/dashboard.html" class="app-nav-link">Dashboard</a>
+        <a href="/departments.html" class="app-nav-link">Departments</a>
+        <a href="/leaderboard.html" class="app-nav-link">Leaderboard</a>
+        <a href="/certificates.html" class="app-nav-link">Certificates</a>
+        <a href="/achievements.html" class="app-nav-link">Achievements</a>
+      </div>
+      <div class="app-nav-actions">
+        <div class="app-user-btn" id="userMenu">
+          <div class="avatar avatar-sm" id="userAvatar">?</div>
+          <span class="text-sm font-semibold" id="userName" style="padding-right:0.5rem;">…</span>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="app-main">
+    <div class="page-head">
+      <div class="page-head-text">
+        <h1>Notifications</h1>
+        <p>You have <strong id="unreadCount">0</strong> unread notification(s).</p>
+      </div>
+      <button class="btn btn-ghost" id="markAllBtn">Mark all as read</button>
+    </div>
+
+    <div id="loading">
+      <div class="skeleton" style="height:80px;border-radius:10px;margin-bottom:8px;"></div>
+      <div class="skeleton" style="height:80px;border-radius:10px;margin-bottom:8px;"></div>
+      <div class="skeleton" style="height:80px;border-radius:10px;"></div>
+    </div>
+
+    <div id="content" style="display:none;">
+      <div class="notif-list" id="notifList"></div>
+      <div class="empty" id="empty" style="display:none;">
+        <div class="empty-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+        </div>
+        <div class="empty-title">You're all caught up</div>
+        <p class="empty-text">No notifications yet. Keep learning to receive updates.</p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="/js/api.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/app-nav.js"></script>
+<script src="/js/notifications.js"></script>
+<script>
+  (function () {
+    if (!window.MQ.auth.isLoggedIn()) {
+      location.replace('/login.html?next=%2Fnotifications.html');
+      return;
+    }
+    window.MQ.nav.init({ active: '' });
+    window.MQ.notifications.init();
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,173 @@
+/* ==========================================================================
+   MedQuest AI — analytics.css
+   Analytics page: stat cards, SVG charts, breakdown lists.
+   ========================================================================== */
+
+.analytics-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s-5);
+  margin-bottom: var(--s-6);
+}
+@media (max-width: 900px) {
+  .analytics-grid { grid-template-columns: 1fr; }
+}
+
+.chart-card {
+  background: var(--white);
+  border: 1px solid var(--slate-200);
+  border-radius: var(--r-lg);
+  padding: var(--s-5);
+}
+.chart-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--s-4);
+}
+.chart-card-title {
+  font-size: var(--fs-base);
+  font-weight: var(--fw-semibold);
+  color: var(--navy);
+  margin: 0;
+}
+.chart-card-subtitle {
+  font-size: var(--fs-xs);
+  color: var(--slate-600);
+  margin: 2px 0 0;
+}
+
+.chart-svg-container {
+  position: relative;
+  height: 220px;
+  width: 100%;
+}
+.chart-svg-container svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.chart-axis-label {
+  fill: var(--slate-400);
+  font-size: 10px;
+  font-family: var(--font-sans);
+}
+.chart-grid-line {
+  stroke: var(--slate-200);
+  stroke-width: 1;
+}
+.chart-line {
+  fill: none;
+  stroke: var(--teal);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.chart-dot {
+  fill: var(--teal);
+  stroke: var(--white);
+  stroke-width: 2;
+}
+.chart-dot.fail { fill: var(--error); }
+.chart-dot.pass { fill: var(--success); }
+
+.chart-empty {
+  height: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--slate-400);
+  font-size: var(--fs-sm);
+}
+
+/* Horizontal breakdown bars */
+.breakdown-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+.breakdown-row {
+  display: grid;
+  grid-template-columns: 1fr 2fr 60px;
+  align-items: center;
+  gap: var(--s-3);
+  font-size: var(--fs-sm);
+}
+.breakdown-name {
+  color: var(--slate);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.breakdown-bar {
+  height: 20px;
+  background: var(--slate-100);
+  border-radius: var(--r-full);
+  overflow: hidden;
+  position: relative;
+}
+.breakdown-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--teal) 0%, var(--teal-400) 100%);
+  border-radius: var(--r-full);
+  transition: width var(--t-slow) var(--ease);
+}
+.breakdown-fill.low { background: linear-gradient(90deg, var(--warning) 0%, #fbbf24 100%); }
+.breakdown-fill.very-low { background: linear-gradient(90deg, var(--error) 0%, #f87171 100%); }
+.breakdown-value {
+  font-weight: var(--fw-semibold);
+  color: var(--navy);
+  text-align: right;
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
+.breakdown-empty {
+  padding: var(--s-6);
+  text-align: center;
+  color: var(--slate-400);
+  font-size: var(--fs-sm);
+}
+
+/* Strongest / weakest */
+.strength-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s-4);
+}
+@media (max-width: 768px) {
+  .strength-grid { grid-template-columns: 1fr; }
+}
+.strength-card {
+  padding: var(--s-4);
+  border-radius: var(--r-md);
+}
+.strength-card.strong { background: var(--success-bg); }
+.strength-card.weak { background: var(--error-bg); }
+.strength-label {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: var(--s-2);
+}
+.strength-card.strong .strength-label { color: #15803d; }
+.strength-card.weak .strength-label { color: #b91c1c; }
+.strength-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.strength-list li {
+  padding: 6px 0;
+  font-size: var(--fs-sm);
+  color: var(--slate);
+  display: flex;
+  justify-content: space-between;
+}
+.strength-list li + li { border-top: 1px solid rgba(0, 0, 0, 0.05); }
+.strength-pct {
+  font-weight: var(--fw-semibold);
+  color: var(--navy);
+}

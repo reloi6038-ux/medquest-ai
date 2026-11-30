@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Achievements — MedQuest AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+  <link rel="stylesheet" href="/css/gamification.css" />
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg" />
+</head>
+<body>
+
+<div class="app-shell">
+  <nav class="app-nav">
+    <div class="app-nav-inner">
+      <a href="/" class="brand">
+        <span class="brand-mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20"/></svg></span>
+        <span class="brand-name">MedQuest AI</span>
+      </a>
+      <div class="app-nav-links">
+        <a href="/dashboard.html" class="app-nav-link">Dashboard</a>
+        <a href="/departments.html" class="app-nav-link">Departments</a>
+        <a href="/leaderboard.html" class="app-nav-link">Leaderboard</a>
+        <a href="/certificates.html" class="app-nav-link">Certificates</a>
+        <a href="/achievements.html" class="app-nav-link active">Achievements</a>
+      </div>
+      <div class="app-nav-actions">
+        <div class="app-user-btn" id="userMenu">
+          <div class="avatar avatar-sm" id="userAvatar">?</div>
+          <span class="text-sm font-semibold" id="userName" style="padding-right:0.5rem;">…</span>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="app-main">
+    <div class="page-head">
+      <div class="page-head-text">
+        <h1>Achievements</h1>
+        <p>Earn badges by completing exams, staying consistent, and exceeding expectations.</p>
+      </div>
+    </div>
+
+    <div class="ach-summary">
+      <div class="ach-summary-icon">🏆</div>
+      <div class="ach-summary-text">
+        <div class="ach-summary-title" id="achSummaryText">0 of 0 earned</div>
+        <div class="ach-summary-sub">Keep learning to unlock more</div>
+      </div>
+      <div class="ach-summary-progress">
+        <div class="progress"><div class="progress-fill" id="achSummaryProgress" style="width:0%"></div></div>
+        <div class="ach-summary-pct" id="achSummaryPct">0% complete</div>
+      </div>
+    </div>
+
+    <div id="loading">
+      <div class="skeleton" style="height:120px;border-radius:14px;margin-bottom:1rem;"></div>
+      <div class="skeleton" style="height:400px;border-radius:14px;"></div>
+    </div>
+
+    <div id="content" style="display:none;">
+      <div id="achContainer"></div>
+    </div>
+  </main>
+</div>
+
+<script src="/js/api.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/app-nav.js"></script>
+<script src="/js/achievements.js"></script>
+<script>
+  (function () {
+    if (!window.MQ.auth.isLoggedIn()) {
+      location.replace('/login.html?next=%2Fachievements.html');
+      return;
+    }
+    window.MQ.nav.init({ active: 'Achievements' });
+    window.MQ.achievements.init();
+  })();
+</script>
+</body>
+</html>

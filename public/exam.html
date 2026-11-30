@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Exam — MedQuest AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/exam.css" />
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg" />
+</head>
+<body>
+
+<div class="exam-shell">
+  <header class="exam-topbar">
+    <div class="exam-topbar-inner">
+      <a href="/dashboard.html" class="brand">
+        <span class="brand-mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20"/></svg></span>
+      </a>
+      <div class="exam-title" id="examTitle">Loading…</div>
+      <div class="exam-timer" id="examTimer">--:--</div>
+      <button class="btn btn-primary" id="submitBtn" type="button">Submit</button>
+    </div>
+  </header>
+
+  <main class="exam-body">
+    <aside class="exam-sidebar">
+      <div class="exam-sidebar-title">Questions</div>
+      <div class="question-nav" id="questionNav"></div>
+      <div class="exam-legend">
+        <div class="legend-item"><span class="legend-dot current"></span> Current</div>
+        <div class="legend-item"><span class="legend-dot answered"></span> Answered</div>
+        <div class="legend-item"><span class="legend-dot"></span> Unanswered</div>
+        <div class="legend-item"><span class="legend-dot flagged"></span> Flagged</div>
+      </div>
+    </aside>
+
+    <section class="exam-main">
+      <div class="exam-progress">
+        <span id="progressText">0 of 0 answered</span>
+        <div class="progress"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+      </div>
+
+      <div class="question-head">
+        <span class="question-num" id="questionNum">Question 1</span>
+        <span class="question-difficulty" id="questionDiff"></span>
+      </div>
+      <div class="question-text" id="questionText"></div>
+
+      <div class="option-list" id="optionList"></div>
+
+      <div class="question-actions">
+        <button class="btn btn-ghost" id="prevBtn" type="button">← Previous</button>
+        <button class="btn btn-ghost" id="flagBtn" type="button">⚐ Flag for review</button>
+        <button class="btn btn-primary" id="nextBtn" type="button">Next →</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="submitOverlay" style="display:none;position:fixed;inset:0;background:rgba(16,42,67,0.85);z-index:9999;align-items:center;justify-content:center;flex-direction:column;color:white;text-align:center;padding:2rem;">
+  <div style="width:64px;height:64px;border-radius:50%;border:4px solid rgba(255,255,255,0.2);border-top-color:#fff;animation:spin 0.8s linear infinite;margin-bottom:1rem;"></div>
+  <div style="font-size:1.125rem;font-weight:600;">Submitting your exam…</div>
+</div>
+
+<style>@keyframes spin { to { transform: rotate(360deg); } }</style>
+
+<script src="/js/api.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/exam.js"></script>
+<script>
+  // Guard: require auth before exam.js runs
+  (function () {
+    if (!window.MQ.auth.isLoggedIn()) {
+      const back = encodeURIComponent(location.pathname + location.search);
+      location.replace(`/login.html?next=${back}`);
+    }
+  })();
+</script>
+</body>
+</html>

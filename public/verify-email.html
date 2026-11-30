@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Verify email — MedQuest AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/auth.css" />
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg" />
+</head>
+<body>
+
+<div class="auth-page">
+  <aside class="auth-brand-panel">
+    <div class="auth-brand-top">
+      <a href="/" class="auth-brand-link">
+        <span class="brand-mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20"/></svg></span>
+        MedQuest AI
+      </a>
+    </div>
+    <div class="auth-brand-content">
+      <h2 class="auth-brand-title">Confirming your email…</h2>
+      <p class="auth-brand-subtitle">Just a moment while we verify your account.</p>
+    </div>
+    <div></div>
+  </aside>
+
+  <main class="auth-form-panel">
+    <div class="auth-form-wrap">
+      <div class="auth-header">
+        <h1 class="auth-title" id="title">Verifying email</h1>
+        <p class="auth-subtitle" id="subtitle">Please wait…</p>
+      </div>
+
+      <div id="status" style="text-align:center;padding:2rem 0;">
+        <div style="display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;border-radius:50%;background:var(--mint);color:var(--teal);">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" stroke-dasharray="60 40"><animateTransform attributeName="transform" type="rotate" from="0 12 12" to="360 12 12" dur="1s" repeatCount="indefinite"/></circle></svg>
+        </div>
+      </div>
+
+      <div id="actions" style="display:none;margin-top:2rem;"></div>
+    </div>
+  </main>
+</div>
+
+<script src="/js/api.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/ui.js"></script>
+<script>
+  (function () {
+    const api = window.MQ.api;
+    const params = new URLSearchParams(location.search);
+    const token = params.get('token');
+    const title = document.getElementById('title');
+    const subtitle = document.getElementById('subtitle');
+    const status = document.getElementById('status');
+    const actions = document.getElementById('actions');
+
+    function showSuccess() {
+      title.textContent = 'Email verified!';
+      subtitle.textContent = 'Your account is confirmed. You can now sign in.';
+      status.innerHTML = '<div style="display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;border-radius:50%;background:var(--success-bg);color:var(--success);"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>';
+      actions.style.display = 'block';
+      actions.innerHTML = '<a href="/dashboard.html" class="btn btn-primary btn-lg btn-block">Go to dashboard</a>';
+    }
+
+    function showError(msg) {
+      title.textContent = 'Verification failed';
+      subtitle.textContent = msg;
+      status.innerHTML = '<div style="display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;border-radius:50%;background:var(--error-bg);color:var(--error);"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg></div>';
+      actions.style.display = 'block';
+      actions.innerHTML = '<a href="/login.html" class="btn btn-ghost btn-lg btn-block">Back to sign in</a>';
+    }
+
+    if (!token) {
+      showError('No verification token provided. Please check the link in your email.');
+      return;
+    }
+
+    api.post('/auth/verify-email', { token }, { auth: false })
+      .then(() => showSuccess())
+      .catch((err) => showError(err.message || 'This verification link is invalid or has expired.'));
+  })();
+</script>
+</body>
+</html>
