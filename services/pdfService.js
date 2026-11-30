@@ -137,13 +137,18 @@ async function generateCertificatePdf(cert) {
   doc.fillColor(COLORS.navy).font('Helvetica-Bold').fontSize(11)
     .text(issued, 50, H - 82, { width: 200 });
 
-  // Center: signatory line
-  doc.moveTo(W / 2 - 100, H - 90).lineTo(W / 2 + 100, H - 90)
+  // Center: signature block — name ABOVE the line, role BELOW
+  // Name: Kelvin Ikpeni (stored on cert, defaults to Kelvin Ikpeni)
+  doc.fillColor(COLORS.navy).font('Helvetica-Bold').fontSize(13)
+    .text(cert.signatory || 'Kelvin Ikpeni', W / 2 - 150, H - 112, { width: 300, align: 'center' });
+
+  // Signature line
+  doc.moveTo(W / 2 - 100, H - 92).lineTo(W / 2 + 100, H - 92)
     .lineWidth(1).stroke(COLORS.slate);
-  doc.fillColor(COLORS.navy).font('Helvetica-Bold').fontSize(11)
-    .text(cert.signatory || 'MedQuest AI Academic Board', W / 2 - 150, H - 82, { width: 300, align: 'center' });
+
+  // Role label under the line
   doc.fillColor(COLORS.slate).font('Helvetica').fontSize(9)
-    .text('Authorized Signatory', W / 2 - 100, H - 66, { width: 200, align: 'center' });
+    .text('Authorized Signatory', W / 2 - 100, H - 84, { width: 200, align: 'center' });
 
   // Right: QR code
   try {

@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Verify certificate — MedQuest AI</title>
+  <meta name="description" content="Verify the authenticity of a MedQuest AI certificate of completion." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
@@ -29,25 +30,23 @@
   </header>
 
   <main class="verify-main">
-    <div class="verify-card">
-      <div class="verify-status" id="statusBlock">
-        <div class="verify-icon" id="verifyIcon">⏳</div>
-        <div class="verify-title" id="verifyTitle">Verifying…</div>
-        <div class="verify-subtitle" id="verifySubtitle">Please wait.</div>
+    <div class="verify-container" id="verifyContainer">
+      <!-- Loading state -->
+      <div id="loading">
+        <div class="verify-banner valid" style="background:linear-gradient(135deg,#e0f2fe,#bae6fd);">
+          <div class="verify-banner-icon" style="color:#0284c7;">⏳</div>
+          <div class="verify-banner-title" style="color:#075985;">Verifying certificate…</div>
+          <div class="verify-banner-subtitle">Checking our database for this certificate ID.</div>
+        </div>
       </div>
 
-      <div class="verify-details" id="verifyDetails" style="display:none;"></div>
+      <!-- Result is rendered by JS -->
+      <div id="result" style="display:none;"></div>
+    </div>
 
-      <div class="verify-search" id="verifySearch" style="display:none;">
-        <form id="verifyForm" novalidate>
-          <div class="field">
-            <label class="label" for="certInput">Certificate ID</label>
-            <input class="input" id="certInput" type="text" placeholder="MQ-2026-ABCDEF" autocapitalize="characters" />
-            <p class="help">Enter the ID shown on the certificate or scan the QR code.</p>
-          </div>
-          <button type="submit" class="btn btn-primary btn-block" style="margin-top:1rem;">Verify certificate</button>
-        </form>
-      </div>
+    <div class="verify-footnote">
+      Certificates issued by MedQuest AI recognize completion of an educational knowledge assessment.
+      They are not accredited medical qualifications, professional licences, or authorization to practise medicine.
     </div>
   </main>
 

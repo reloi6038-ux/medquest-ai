@@ -53,7 +53,7 @@ const certificateSchema = new mongoose.Schema(
     score: { type: Number, required: true, min: 0, max: 100 },
     grade: { type: String, required: true, trim: true },
     issuedAt: { type: Date, required: true, default: () => new Date() },
-    signatory: { type: String, default: 'MedQuest AI Academic Board', trim: true },
+    signatory: { type: String, default: 'Kelvin Ikpeni', trim: true },
 
     // --- Status -------------------------------------------------------------
     status: {

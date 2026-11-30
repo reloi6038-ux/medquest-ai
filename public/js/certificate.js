@@ -52,7 +52,7 @@ async function init() {
     document.getElementById('certGrade').textContent = (c.grade || '').toUpperCase();
     document.getElementById('certDate').textContent = formatDate(c.issuedAt);
     document.getElementById('certIdLabel').textContent = c.certificateId;
-    document.getElementById('certSignatory').textContent = c.signatory || 'MedQuest AI Academic Board';
+    document.getElementById('certSignatory').textContent = c.signatory || 'Kelvin Ikpeni';
 
     if (c.status === 'revoked') {
       document.getElementById('revokeBanner').style.display = 'flex';

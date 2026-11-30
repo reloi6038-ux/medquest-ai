@@ -58,7 +58,7 @@ async function issueForAttempt({ attempt, examination, user }) {
     score: Number(attempt.result.percentage),
     grade: String(attempt.result.grade || 'pass').toUpperCase(),
     issuedAt: new Date(),
-    signatory: 'MedQuest AI Academic Board',
+    signatory: 'Kelvin Ikpeni',
     status: CERTIFICATE_STATUS.VALID,
     verificationUrl,
   });
@@ -75,11 +75,14 @@ async function listForUser(userId) {
 }
 
 /**
- * Fetch a certificate by id (owner-only — for the "my certificates" detail page).
- * @param {{ certificateId: string, userId: string }} params
+ * Fetch a certificate by id.
+ * - Normal users: must own the certificate
+ * - Admins: can access any certificate (for audit, support, and recovery)
+ * @param {{ certificateId: string, userId: string, isAdmin?: boolean }} params
  */
-async function getOwned({ certificateId, userId }) {
-  const cert = await Certificate.findOne({ certificateId, user: userId }).lean();
+async function getOwned({ certificateId, userId, isAdmin = false }) {
+  const filter = isAdmin ? { certificateId } : { certificateId, user: userId };
+  const cert = await Certificate.findOne(filter).lean();
   if (!cert) {
     const err = new Error('Certificate not found');
     err.status = 404;
