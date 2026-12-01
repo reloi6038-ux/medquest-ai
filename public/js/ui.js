@@ -122,4 +122,9 @@ window.MQ.ui = {
   formatDate, formatDateTime, formatScore, formatNumber, initials, setLoading,
 };
 
+// Defensive aliases: allow window.MQ.toast(...) as well as window.MQ.ui.toast(...)
+// Prevents the "toast is not a function" class of bug from recurring.
+window.MQ.toast = toast;
+window.MQ.showModal = showModal;
+
 })();
