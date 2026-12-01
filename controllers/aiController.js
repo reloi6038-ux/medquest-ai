@@ -43,7 +43,6 @@ async function generateQuestions(req, res, next) {
         questions: result.questions,
         count: result.questions.length,
         latencyMs: result.latencyMs,
-        note: 'AI-generated drafts. Review and publish via POST /api/questions before players can see them.',
       },
     });
   } catch (err) { next(err); }

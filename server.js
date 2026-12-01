@@ -14,6 +14,7 @@ const errorHandler = require('./middleware/errorHandler');
 const requestId = require('./middleware/requestId');
 const mongoSanitize = require('./middleware/mongoSanitize');
 const generalLimiter = require('./middleware/rateLimiter');
+
 const healthRouter = require('./routes/health');
 const authRouter = require('./routes/auth');
 const departmentsRouter = require('./routes/departments');
@@ -32,6 +33,7 @@ const profileRouter = require('./routes/profile');
 const adminRouter = require('./routes/admin');
 const notificationsRouter = require('./routes/notifications');
 const dailyChallengeRouter = require('./routes/dailyChallenge');
+
 const expireAttemptsJob = require('./jobs/expireAttempts');
 const dailyChallengeJob = require('./jobs/dailyChallenge');
 const cleanupJob = require('./jobs/cleanup');
@@ -50,7 +52,7 @@ app.use(cors({
   origin(origin, callback) {
     if (!origin) return callback(null, true);
     if (allowedOrigins.includes(origin)) return callback(null, true);
-    return callback(new Error(`CORS: origin not allowed: ${origin}`));
+    return callback(new Error('CORS: origin not allowed: ' + origin));
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
@@ -61,12 +63,11 @@ app.use(morgan(appConfig.isProd ? 'combined' : 'dev'));
 app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 app.use(mongoSanitize);
-
-// Serve static frontend — but don't auto-serve index.html; we control "/" explicitly.
 app.use(express.static(path.join(__dirname, 'public'), { index: false, extensions: ['html'] }));
 
 app.use('/api', generalLimiter);
 
+// ---- API routes ----
 app.use('/api/health', healthRouter);
 app.use('/api/auth', authRouter);
 app.use('/api/departments', departmentsRouter);
@@ -86,29 +87,18 @@ app.use('/api/notifications', notificationsRouter);
 app.use('/api/daily-challenge', dailyChallengeRouter);
 app.use('/api/admin', adminRouter);
 
-// Frontend routes — served from /public
-// "/" → index.html
+// ---- Frontend routes ----
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
+app.get(['/admin', '/admin/'], (req, res) => res.sendFile(path.join(__dirname, 'public', 'admin', 'index.html')));
 
-// "/admin" and "/admin/" → /admin/index.html
-app.get(['/admin', '/admin/'], (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'admin', 'index.html'));
-});
-
-// "/about" → about.html (and similar extensions-less lookups)
 app.get(/^\/([a-z0-9-]+)$/i, (req, res, next) => {
   const name = req.params[0];
-  const file = path.join(__dirname, 'public', `${name}.html`);
-  res.sendFile(file, (err) => {
-    if (err) next();
-  });
+  const file = path.join(__dirname, 'public', name + '.html');
+  res.sendFile(file, (err) => { if (err) next(); });
 });
 
-// /verify/:id → verify.html (certificate verification; query string carries id)
 app.get(/^\/verify\/[A-Za-z0-9-]+$/, (req, res, next) => {
-  res.sendFile(path.join(__dirname, 'public', 'verify.html'), (err) => {
-    if (err) next();
-  });
+  res.sendFile(path.join(__dirname, 'public', 'verify.html'), (err) => { if (err) next(); });
 });
 
 app.get('/favicon.ico', (req, res) => res.status(204).end());
@@ -141,10 +131,9 @@ async function start() {
 
   server = app.listen(appConfig.server.port, appConfig.server.host, () => {
     console.log('──────────────────────────────────────────────');
-    console.log(`  MedQuest AI — Phase 16`);
-    console.log(`  Env      : ${appConfig.env}`);
-    console.log(`  Listening: http://${appConfig.server.host}:${appConfig.server.port}`);
-    console.log(`  Frontend : http://localhost:${appConfig.server.port}/`);
+    console.log('  MedQuest AI API');
+    console.log('  Env      : ' + appConfig.env);
+    console.log('  Listening: http://' + appConfig.server.host + ':' + appConfig.server.port);
     console.log('──────────────────────────────────────────────');
   });
 }
@@ -156,7 +145,7 @@ process.on('uncaughtException', (err) => {
 });
 
 async function shutdown(signal) {
-  console.log(`[shutdown] ${signal} received. Closing...`);
+  console.log('[shutdown] ' + signal + ' received. Closing...');
   try {
     expireAttemptsJob.stop(); dailyChallengeJob.stop(); cleanupJob.stop();
     if (server) { await new Promise((r) => server.close(r)); console.log('[shutdown] HTTP closed'); }

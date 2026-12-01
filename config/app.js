@@ -83,23 +83,22 @@ const appConfig = {
   },
 };
 
-// Validate Gemini model name — catch obvious typos before making API calls
+// Validate Gemini model name — warn only on genuinely malformed names.
+// Google ships new versions regularly; we do NOT enumerate versions.
 (function validateGeminiModel() {
-  const model = appConfig.gemini.model || '';
-  const validPattern = /^gemini-(1\.5|2\.0|2\.5|3\.0|4\.0|latest|[a-z]+-[a-z]+)(-(flash|pro|flash-8b|flash-lite|flash-exp|pro-exp|vision|thinking|preview-\d{2}-\d{4}|lite|8b))?$/i;
-  const suspectedBad = /\d+\.\d+-flash/i.test(model) && !/(1\.5|2\.0|2\.5|3\.0)/.test(model);
+  const model = String(appConfig.gemini.model || '').trim();
+  let problem = null;
+  if (!model) problem = 'GEMINI_MODEL is empty';
+  else if (!model.startsWith('gemini-')) problem = 'GEMINI_MODEL must start with "gemini-" (got "' + model + '")';
+  else if (model.length < 8) problem = 'GEMINI_MODEL is too short (got "' + model + '")';
 
-  if (suspectedBad || !model.startsWith('gemini-')) {
+  if (problem) {
     console.warn('');
     console.warn('⚠ ═══════════════════════════════════════════════════════════');
-    console.warn('⚠  INVALID GEMINI MODEL: "' + model + '"');
-    console.warn('⚠  Google has no model by this name. Every AI call will 503.');
-    console.warn('⚠');
-    console.warn('⚠  Set GEMINI_MODEL in .env to one of:');
-    console.warn('⚠    gemini-2.5-flash   (recommended)');
-    console.warn('⚠    gemini-2.0-flash');
-    console.warn('⚠    gemini-1.5-flash');
-    console.warn('⚠    gemini-1.5-flash-8b  (fastest)');
+    console.warn('⚠  ' + problem);
+    console.warn('⚠  Every AI call will fail until this is fixed.');
+    console.warn('⚠  Set GEMINI_MODEL in .env to a current model ID.');
+    console.warn('⚠  See: https://ai.google.dev/gemini-api/docs/models');
     console.warn('⚠ ═══════════════════════════════════════════════════════════');
     console.warn('');
   }

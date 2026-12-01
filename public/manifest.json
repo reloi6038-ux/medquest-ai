@@ -1,0 +1,24 @@
+{
+  "name": "MedQuest AI — Medical Knowledge Challenge",
+  "short_name": "MedQuest AI",
+  "description": "AI-powered medical and surgical quizzes with verified certificates.",
+  "start_url": "/dashboard.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F4F8FB",
+  "theme_color": "#102A43",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": ["education", "medical", "productivity"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Start an exam", "short_name": "New exam", "url": "/departments.html", "description": "Pick a specialty and start practising" },
+    { "name": "Daily challenge", "short_name": "Daily", "url": "/daily-challenge.html", "description": "Today's 10-question challenge" },
+    { "name": "Leaderboard", "short_name": "Ranks", "url": "/leaderboard.html", "description": "See global rankings" }
+  ]
+}

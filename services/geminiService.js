@@ -35,6 +35,85 @@ STRICT RULES — never break these:
 5. Base content on well-established medical knowledge. If uncertain, omit rather than fabricate references.`;
 
 // ---------------------------------------------------------------------------
+// Resilient Gemini call wrapper
+// ---------------------------------------------------------------------------
+// Handles:
+//   - 503 Service Unavailable (Google overload) → retry same model with backoff
+//   - 429 Too Many Requests → retry with backoff
+//   - Persistent failure → fall back to alternative models in FALLBACK_MODELS
+//
+// Returns { response, modelUsed } or throws the final error.
+// ---------------------------------------------------------------------------
+const FALLBACK_MODELS = [
+  null,                    // primary from .env (used as-is)
+  'gemini-2.0-flash',      // stable, not aliased to newest
+  'gemini-1.5-flash',      // older stable
+  'gemini-1.5-flash-8b',   // fastest, lowest demand
+];
+
+const RETRYABLE_STATUSES = [503, 502, 500, 429];
+const MAX_ATTEMPTS_PER_MODEL = 2;   // was 3 — twice is enough to distinguish transient from down
+const BACKOFF_MS = [1000, 2500];    // was [2000, 5000] — snappier
+
+function isRetryableError(err) {
+  if (!err) return false;
+  const status = err.status || err.statusCode || 0;
+  if (RETRYABLE_STATUSES.includes(status)) return true;
+  const msg = String(err.message || '');
+  return /503|502|429|service unavailable|high demand|rate limit|overload/i.test(msg);
+}
+
+async function delay(ms) { return new Promise((r) => setTimeout(r, ms)); }
+
+async function callGemini({ prompt, json = true, maxOutputTokens }) {
+  const primaryModel = appConfig.gemini.model;
+  const modelsToTry = FALLBACK_MODELS.map((m) => m || primaryModel);
+  const uniqueModels = [...new Set(modelsToTry)];
+
+  let lastError = null;
+
+  for (let mi = 0; mi < uniqueModels.length; mi++) {
+    const modelName = uniqueModels[mi];
+    const isFallback = modelName !== primaryModel;
+
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS_PER_MODEL; attempt++) {
+      try {
+        const { GoogleGenerativeAI } = require('@google/generative-ai');
+        const genAI = new GoogleGenerativeAI(appConfig.gemini.apiKey);
+        const generationConfig = {
+          temperature: appConfig.gemini.temperature,
+          maxOutputTokens: maxOutputTokens || appConfig.gemini.maxOutputTokens,
+        };
+        if (json) generationConfig.responseMimeType = 'application/json';
+
+        const model = genAI.getGenerativeModel({ model: modelName, generationConfig });
+        const result = await model.generateContent(prompt);
+        return { result, modelUsed: modelName };
+      } catch (err) {
+        lastError = err;
+        const retryable = isRetryableError(err);
+
+        if (!retryable) {
+          // Hard failure (bad prompt, invalid key, etc.) — surface immediately
+          throw err;
+        }
+
+        if (attempt < MAX_ATTEMPTS_PER_MODEL) {
+          const wait = BACKOFF_MS[attempt - 1] || 5000;
+          console.warn('[gemini] attempt ' + attempt + ' on ' + modelName + ' hit ' + (err.status || 'error') + ' — retrying in ' + wait + 'ms');
+          await delay(wait);
+        } else if (mi < uniqueModels.length - 1) {
+          console.warn('[gemini] ' + modelName + ' exhausted after ' + MAX_ATTEMPTS_PER_MODEL + ' attempts — falling back to ' + uniqueModels[mi + 1]);
+        }
+      }
+    }
+  }
+
+  // All models + all retries failed
+  throw lastError || new Error('All Gemini models unavailable');
+}
+
+// ---------------------------------------------------------------------------
 // 1. Question generation
 // ---------------------------------------------------------------------------
 
@@ -102,12 +181,14 @@ Ensure:
 - Content is accurate and exam-appropriate.`;
 
   const started = Date.now();
-  const model = getModel({ json: true });
 
   try {
-    const result = await model.generateContent(prompt);
+    const { result, modelUsed } = await callGemini({ prompt, json: true });
     const latencyMs = Date.now() - started;
     const raw = result.response.text();
+    if (modelUsed !== appConfig.gemini.model) {
+      console.log('[gemini] used fallback model: ' + modelUsed);
+    }
 
     // Validate + normalize
     let parsed;
@@ -201,12 +282,14 @@ Return ONLY valid JSON:
 }`;
 
   const started = Date.now();
-  const model = getModel({ json: true });
 
   try {
-    const result = await model.generateContent(prompt);
+    const { result, modelUsed } = await callGemini({ prompt, json: true });
     const latencyMs = Date.now() - started;
     const raw = result.response.text();
+    if (modelUsed !== appConfig.gemini.model) {
+      console.log('[gemini] used fallback model: ' + modelUsed);
+    }
 
     let parsed;
     try { parsed = JSON.parse(raw); }
@@ -266,12 +349,14 @@ async function learningAssistant({ question, userId }) {
 Learner question: ${question}`;
 
   const started = Date.now();
-  const model = getModel({ json: true });
 
   try {
-    const result = await model.generateContent(prompt);
+    const { result, modelUsed } = await callGemini({ prompt, json: true });
     const latencyMs = Date.now() - started;
     const raw = result.response.text();
+    if (modelUsed !== appConfig.gemini.model) {
+      console.log('[gemini] used fallback model: ' + modelUsed);
+    }
 
     let parsed;
     try { parsed = JSON.parse(raw); }
@@ -333,12 +418,11 @@ Rules:
 - Return only the JSON object, no prose before or after`;
 
   const started = Date.now();
-  const model = getModel({ json: true });
-  const timeoutMs = appConfig.gemini.timeoutMs || 30000;
+  const timeoutMs = appConfig.gemini.timeoutMs || 45000;
 
   try {
-    const result = await Promise.race([
-      model.generateContent(prompt),
+    const { result, modelUsed } = await Promise.race([
+      callGemini({ prompt, json: true }),
       new Promise((_, reject) =>
         setTimeout(
           () => reject(Object.assign(new Error('AI generation timed out after ' + timeoutMs + 'ms'), { code: 'AI_TIMEOUT' })),
@@ -349,6 +433,9 @@ Rules:
 
     const latencyMs = Date.now() - started;
     const raw = result.response.text();
+    if (modelUsed !== appConfig.gemini.model) {
+      console.log('[gemini] used fallback model: ' + modelUsed);
+    }
 
     let parsed;
     try { parsed = JSON.parse(raw); }

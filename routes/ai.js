@@ -5,8 +5,6 @@
  *   POST /api/ai/generate-questions   (admin only)
  *   POST /api/ai/explain              (authenticated)
  *   POST /api/ai/assistant            (authenticated)
- *
- * All AI routes use aiRateLimit after auth.
  */
 
 const express = require('express');
