@@ -414,21 +414,40 @@ Learner question: ${question}`;
 async function generateFastQuestions(params) {
   const { departmentName, specialtyName, difficulty = 'intermediate', count = 3, userId } = params;
   const n = Math.min(10, Math.max(1, Number(count) || 3));
+  const hasSpecialty = !!specialtyName;
+
+  const focusLine = hasSpecialty
+    ? `SPECIFIC SPECIALTY: ${specialtyName}`
+    : `SPECIFIC SPECIALTY: (any specialty within ${departmentName})`;
+
+  const strictnessRules = hasSpecialty
+    ? `1. EVERY question MUST test knowledge that is UNIQUE to ${specialtyName}.
+2. Do NOT generate questions that could belong to any OTHER ${departmentName} specialty.
+3. Do NOT generate generic ${departmentName} questions that merely mention ${specialtyName}.
+4. If you are uncertain whether a question truly tests ${specialtyName}, OMIT it and write a different one.
+5. For each question, include a "topic" field naming the specific sub-topic within ${specialtyName} (e.g., "Arrhythmias", "Heart Failure", "Valvular Disease"). The topic MUST belong to ${specialtyName}, not to a sibling specialty.`
+    : `1. Questions may span any specialty within ${departmentName}.
+2. For each question, include a "topic" field naming the specific sub-topic.`;
 
   const prompt = `Generate exactly ${n} medical multiple-choice questions.
 
-Department: ${departmentName}
-Specialty: ${specialtyName || 'mixed'}
-Difficulty: ${difficulty}
+FOCUS AREA:
+  Department: ${departmentName}
+  ${focusLine}
+  Difficulty: ${difficulty}
+
+CRITICAL REQUIREMENTS:
+${strictnessRules}
 
 Return ONLY a valid JSON object with this exact shape:
-{"questions":[{"text":"the question stem","options":["option A text","option B text","option C text","option D text"],"correct":"A","explanation":"brief 1-2 sentence educational explanation"}]}
+{"questions":[{"text":"the question stem","topic":"specific sub-topic","options":["A text","B text","C text","D text"],"correct":"A","explanation":"1-2 sentence educational explanation"}]}
 
 Rules:
-- 4 options per question, labeled A, B, C, D (labels implied by array order)
+- 4 options per question, labeled A, B, C, D (implied by array order)
 - exactly one correct answer
 - plain English, no markdown, no code fences
 - explanation: 1-2 sentences max
+- the "topic" field is mandatory
 - Return only the JSON object, no prose before or after`;
 
   const started = Date.now();
@@ -493,13 +512,14 @@ Rules:
 
       return {
         text: String(q.text || '').trim(),
+        topicHint: String(q.topic || '').trim().slice(0, 200),
         type: 'single_best_answer',
         difficulty,
         options,
         explanation: {
           correctReason: String(q.explanation || '').trim(),
           wrongReasons: {},
-          concept: '',
+          concept: String(q.topic || '').trim(),
           clinicalRelevance: '',
           examTip: '',
           furtherReading: [],

@@ -285,11 +285,16 @@
         } catch (err) {
           clearInterval(tick);
           overlay.style.display = 'none';
-          const msg = err.code === 'AI_RATE_LIMITED'
-            ? 'You reached the AI limit (20 generations/hour). Please wait or switch to curated bank.'
-            : err.code === 'AI_GENERATION_FAILED'
-              ? 'AI could not generate questions right now. Try again, or switch to curated bank.'
-              : err.message || 'Failed to generate exam';
+          let msg;
+          if (err.code === 'AI_RATE_LIMITED') {
+            msg = 'You reached the AI limit (20 generations/hour). Please wait, or switch to "Curated bank" mode.';
+          } else if (err.code === 'SPECIALTY_EMPTY') {
+            msg = err.message || 'No questions available for this specialty right now. Try a different specialty, or go back and pick the whole department.';
+          } else if (err.code === 'AI_GENERATION_FAILED' || err.code === 'AI_AND_BANK_BOTH_FAILED') {
+            msg = 'AI could not generate questions right now. Try again in a moment, or switch to "Curated bank" mode.';
+          } else {
+            msg = err.message || 'Failed to generate exam';
+          }
           if (alertEl) { alertEl.className = 'alert alert-error'; alertEl.textContent = msg; alertEl.style.display = 'flex'; }
           ui.toast(msg, 'error');
         }

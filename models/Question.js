@@ -93,6 +93,8 @@ const questionSchema = new mongoose.Schema(
       reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
       reviewedAt: { type: Date },
       reviewNotes: { type: String, default: '', maxlength: 2000 },
+      // Sub-topic hint returned by the AI (proves the question is on-specialty)
+      topicHint: { type: String, default: '', maxlength: 200 },
     },
 
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },

@@ -206,13 +206,32 @@ async function createAIExamination(params) {
   if (collected.length === 0) {
     console.warn('[createAIExamination] AI failed (' + (aiError ? aiError.code || 'AI_ERROR' : 'unknown') + ') — trying curated bank cascade');
 
-    // Cascade: each step broadens the filter. First one that returns questions wins.
+    // Cascade: broaden the filter only WITHIN the user's chosen scope.
+    //   - If user chose a specialty, we ONLY try (dept + spec + difficulty) → (dept + spec).
+    //   - If user chose only a department, we try (dept + difficulty) → (dept) → (any).
+    // This guarantees we NEVER silently return questions from a different specialty
+    // when the user explicitly selected one.
+    const userChoseSpecialty = !!spec;
     const cascade = [
-      { label: 'exact', department: dept._id.toString(), specialty: spec ? spec._id.toString() : null, difficulty: difficulty || null },
-      { label: 'no-difficulty', department: dept._id.toString(), specialty: spec ? spec._id.toString() : null, difficulty: null },
-      { label: 'dept-only', department: dept._id.toString(), specialty: null, difficulty: null },
-      { label: 'any-published', department: null, specialty: null, difficulty: null },
+      {
+        label: 'exact',
+        department: dept._id.toString(),
+        specialty: spec ? spec._id.toString() : null,
+        difficulty: difficulty || null,
+      },
+      {
+        label: 'ignore-difficulty',
+        department: dept._id.toString(),
+        specialty: spec ? spec._id.toString() : null,
+        difficulty: null,
+      },
     ];
+
+    if (!userChoseSpecialty) {
+      // Only widen past the department when the user didn't pick a specialty
+      cascade.push({ label: 'any-difficulty', department: dept._id.toString(), specialty: null, difficulty: null });
+      cascade.push({ label: 'any-published', department: null, specialty: null, difficulty: null });
+    }
 
     let fallbackExam = null;
     let lastBankError = null;
@@ -237,19 +256,26 @@ async function createAIExamination(params) {
       } catch (bankErr) {
         lastBankError = bankErr;
         if (bankErr.code !== 'NO_QUESTIONS_AVAILABLE') throw bankErr;
-        // Otherwise continue to next broader step
       }
     }
 
-    // All cascade steps failed — the bank is genuinely empty
+    // All cascade steps failed
     let message;
+    let errorCode = 'AI_AND_BANK_BOTH_FAILED';
+
     if (lastBankError && lastBankError.code === 'NO_QUESTIONS_AVAILABLE') {
-      message = 'No questions available. ' +
-        'The curated question bank is empty (0 published questions in the database) ' +
-        'AND AI generation failed. ' +
-        (aiError ? 'AI error: ' + aiError.message : '') +
-        ' → Run "node scripts/aiSeedQuestions.js --all-departments --count 2 --publish" ' +
-        'to seed the bank, then try again.';
+      if (userChoseSpecialty) {
+        // User picked a specialty — be honest that nothing exists for it
+        message = 'AI could not generate questions right now, AND there are no curated ' +
+          spec.name + ' questions available yet. ' +
+          'Try again in a moment, or go back and select a different specialty.';
+        errorCode = 'SPECIALTY_EMPTY';
+      } else {
+        message = 'AI could not generate questions right now, AND the curated question bank ' +
+          'is completely empty (0 published questions). ' +
+          'Try again in a moment, or ask an admin to seed the bank.';
+      }
+      if (aiError) message += ' (AI error: ' + aiError.message + ')';
     } else {
       message = (aiError ? 'AI generation failed: ' + aiError.message + '. ' : '') +
         'Curated bank fallback also failed: ' + (lastBankError ? lastBankError.message : 'unknown');
@@ -257,10 +283,11 @@ async function createAIExamination(params) {
 
     const err = new Error(message);
     err.status = 502;
-    err.code = 'AI_AND_BANK_BOTH_FAILED';
+    err.code = errorCode;
     err.details = {
       aiError: aiError ? { code: aiError.code, message: aiError.message } : null,
-      bankEmpty: true,
+      specialtyChosen: userChoseSpecialty,
+      specialtyName: spec ? spec.name : null,
     };
     throw err;
   }
@@ -293,6 +320,7 @@ async function createAIExamination(params) {
         aiMetadata: {
           model: appConfig.gemini.model,
           generatedAt: new Date(),
+          topicHint: (aiQ.topicHint || '').slice(0, 200),
         },
       });
       savedQuestions.push(doc);
