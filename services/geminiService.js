@@ -45,22 +45,30 @@ STRICT RULES — never break these:
 // Returns { response, modelUsed } or throws the final error.
 // ---------------------------------------------------------------------------
 const FALLBACK_MODELS = [
-  null,                    // primary from .env (used as-is)
-  'gemini-2.0-flash',      // stable, not aliased to newest
-  'gemini-1.5-flash',      // older stable
-  'gemini-1.5-flash-8b',   // fastest, lowest demand
+  null,                       // primary from .env (gemini-3.5-flash-lite)
+  'gemini-3.1-flash-lite',    // older lite — stable, not capacity-constrained
+  'gemini-3.8-flash',         // current flagship — may work if capacity recovers
+  'gemini-flash-latest',      // alias (last resort)
 ];
 
-const RETRYABLE_STATUSES = [503, 502, 500, 429];
-const MAX_ATTEMPTS_PER_MODEL = 2;   // was 3 — twice is enough to distinguish transient from down
-const BACKOFF_MS = [1000, 2500];    // was [2000, 5000] — snappier
+// 404 = retired model; 503 = capacity; 429 = rate limit; 500 = transient
+const RETRYABLE_STATUSES = [503, 502, 500, 429, 404];
+const MAX_ATTEMPTS_PER_MODEL = 2;
+const BACKOFF_MS = [1000, 2000];  // snappier than before    // was [2000, 5000] — snappier
 
 function isRetryableError(err) {
   if (!err) return false;
   const status = err.status || err.statusCode || 0;
   if (RETRYABLE_STATUSES.includes(status)) return true;
   const msg = String(err.message || '');
-  return /503|502|429|service unavailable|high demand|rate limit|overload/i.test(msg);
+  return /503|502|429|404|service unavailable|high demand|rate limit|overload|not found|no longer available/i.test(msg);
+}
+
+function isModelRetiredError(err) {
+  if (!err) return false;
+  const status = err.status || err.statusCode || 0;
+  const msg = String(err.message || '');
+  return status === 404 || /404|not found|no longer available|deprecated/i.test(msg);
 }
 
 async function delay(ms) { return new Promise((r) => setTimeout(r, ms)); }
@@ -98,8 +106,14 @@ async function callGemini({ prompt, json = true, maxOutputTokens }) {
           throw err;
         }
 
+        // Retired model: don't waste retries — switch to next model immediately
+        if (isModelRetiredError(err)) {
+          console.warn('[gemini] ' + modelName + ' is retired/not found (404) — skipping to next model');
+          break;
+        }
+
         if (attempt < MAX_ATTEMPTS_PER_MODEL) {
-          const wait = BACKOFF_MS[attempt - 1] || 5000;
+          const wait = BACKOFF_MS[attempt - 1] || 2500;
           console.warn('[gemini] attempt ' + attempt + ' on ' + modelName + ' hit ' + (err.status || 'error') + ' — retrying in ' + wait + 'ms');
           await delay(wait);
         } else if (mi < uniqueModels.length - 1) {

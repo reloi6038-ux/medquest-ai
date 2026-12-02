@@ -1,12 +1,5 @@
 'use strict';
 
-/**
- * routes/ai.js
- *   POST /api/ai/generate-questions   (admin only)
- *   POST /api/ai/explain              (authenticated)
- *   POST /api/ai/assistant            (authenticated)
- */
-
 const express = require('express');
 const controller = require('../controllers/aiController');
 const validators = require('../validators/aiValidators');

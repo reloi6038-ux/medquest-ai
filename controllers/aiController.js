@@ -8,7 +8,6 @@ const Topic = require('../models/Topic');
 async function generateQuestions(req, res, next) {
   try {
     const { departmentId, specialtyId, topicId, difficulty, count, type, format } = req.body;
-
     const [dept, spec] = await Promise.all([
       Department.findById(departmentId),
       Specialty.findById(specialtyId),
@@ -18,14 +17,12 @@ async function generateQuestions(req, res, next) {
       err.status = 400; err.code = 'INVALID_TAXONOMY';
       throw err;
     }
-
     let topicName;
     if (topicId) {
       const t = await Topic.findById(topicId);
       if (!t) { const e = new Error('Topic not found'); e.status = 400; e.code = 'INVALID_TOPIC'; throw e; }
       topicName = t.name;
     }
-
     const result = await geminiService.generateQuestions({
       departmentName: dept.name,
       specialtyName: spec.name,
@@ -36,7 +33,6 @@ async function generateQuestions(req, res, next) {
       format: format || 'theoretical',
       userId: req.userId,
     });
-
     res.json({
       success: true,
       data: {
