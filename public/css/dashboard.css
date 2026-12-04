@@ -425,3 +425,295 @@
   background: var(--error-bg);
   color: var(--error);
 }
+
+/* ==========================================================================
+   MOBILE OVERFLOW FIX
+   Ensures dashboard.html and all its contents fit within the viewport on
+   mobile devices. No features are removed — text truncates, buttons wrap,
+   and cards stack vertically. Added to prevent horizontal scroll on phones.
+   ========================================================================== */
+
+/* Prevent flex/grid children from having implicit content-width minimums
+   (this is the #1 cause of horizontal overflow in modern layouts) */
+.dash-cols > *,
+.stat-grid > *,
+.quick-grid > *,
+.attempt-item > *,
+.welcome-progress > *,
+.dash-section,
+.dash-section-header,
+.app-nav-inner > *,
+.app-nav-actions,
+.sp-mini-card,
+.fc-mini-card,
+#content,
+#loadingState,
+.app-main {
+  min-width: 0;
+}
+
+/* Long words / URLs break instead of pushing width */
+.welcome-title,
+.welcome-text,
+.welcome-progress-label,
+.welcome-progress-label span,
+.dash-section-title,
+.sp-mini-title,
+.sp-mini-meta,
+.fc-mini-title,
+.fc-mini-meta,
+.stat-label,
+.stat-meta,
+.attempt-meta,
+.page-head-text h1,
+.page-head-text p,
+.skeleton {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* ---- Tablet (max 768px) ---- */
+@media (max-width: 768px) {
+  /* App nav — shrink gracefully, truncate long names */
+  .app-nav-inner {
+    padding: 0 var(--s-4);
+    gap: var(--s-2);
+    min-width: 0;
+  }
+  .brand {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .brand-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 140px;
+  }
+  .app-nav-actions {
+    flex-shrink: 0;
+    gap: var(--s-2);
+  }
+  .app-user-btn {
+    max-width: 180px;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .app-user-btn .text-sm {
+    max-width: 100px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: inline-block;
+    vertical-align: middle;
+  }
+
+  /* Main content */
+  .app-main {
+    padding: var(--s-5) var(--s-4) var(--s-10);
+  }
+
+  /* Page heading — stack vertically so buttons don't squeeze title */
+  .page-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--s-3);
+  }
+  .page-head .page-head-text {
+    width: 100%;
+    flex: none;
+  }
+  .page-head-text h1 {
+    font-size: var(--fs-2xl);
+  }
+  .page-head > .btn,
+  .page-head > a.btn {
+    width: 100%;
+    justify-content: center;
+    margin-left: 0 !important;
+  }
+
+  /* Stats — smaller minimum, tighter gap */
+  .stat-grid {
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: var(--s-3);
+  }
+  .stat-card {
+    padding: var(--s-4);
+  }
+  .stat-value {
+    font-size: var(--fs-2xl);
+  }
+
+  /* Quick actions — single column on mobile */
+  .quick-grid {
+    grid-template-columns: 1fr;
+    gap: var(--s-2);
+  }
+  .quick-tile {
+    padding: var(--s-3);
+  }
+  .quick-tile-title {
+    font-size: var(--fs-sm);
+  }
+
+  /* Welcome card */
+  .welcome-card {
+    padding: var(--s-5);
+  }
+  .welcome-title {
+    font-size: var(--fs-lg);
+  }
+  .welcome-text {
+    font-size: var(--fs-sm);
+  }
+  .welcome-progress {
+    max-width: 100%;
+  }
+  .welcome-progress-label {
+    flex-wrap: wrap;
+    gap: var(--s-1);
+  }
+
+  /* Two-column layout collapses (already does at 1000px, reinforce) */
+  .dash-cols {
+    grid-template-columns: 1fr;
+    gap: var(--s-5);
+  }
+
+  /* Recent exams — tighter, smaller icons */
+  .attempt-item {
+    gap: var(--s-2);
+    padding: var(--s-3);
+  }
+  .attempt-title {
+    font-size: var(--fs-xs);
+  }
+  .attempt-meta {
+    font-size: 0.65rem;
+    gap: var(--s-2);
+  }
+  .attempt-score {
+    font-size: var(--fs-base);
+  }
+  .attempt-icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  /* Section headings */
+  .dash-section-title {
+    font-size: var(--fs-base);
+  }
+
+  /* Sidebar cards (study plan, flashcards) */
+  .sp-mini-card,
+  .fc-mini-card {
+    padding: var(--s-3);
+  }
+  .sp-mini-title,
+  .fc-mini-title {
+    font-size: var(--fs-sm);
+  }
+
+  /* Badges — allow wrapping if too wide */
+  .badge {
+    white-space: normal;
+    word-break: break-word;
+    max-width: 100%;
+  }
+
+  /* Toast — full-width, inside viewport */
+  .toast-container {
+    top: var(--s-3);
+    right: var(--s-3);
+    left: var(--s-3);
+    max-width: none;
+    align-items: stretch;
+  }
+  .toast {
+    max-width: 100%;
+  }
+
+  /* Modal — padded, full-width */
+  .modal-backdrop {
+    padding: var(--s-3);
+  }
+  .modal {
+    max-width: 100%;
+  }
+  .modal-body,
+  .modal-header,
+  .modal-footer {
+    padding: var(--s-4);
+  }
+
+  /* User dropdown — never wider than viewport */
+  .user-dropdown {
+    min-width: 200px;
+    max-width: calc(100vw - 32px);
+    right: var(--s-2);
+  }
+
+  /* Empty states */
+  .empty {
+    padding: var(--s-8) var(--s-3);
+  }
+}
+
+/* ---- Very narrow phones (< 480px) ---- */
+@media (max-width: 480px) {
+  .app-main {
+    padding: var(--s-4) var(--s-3) var(--s-10);
+  }
+  .app-nav-inner {
+    padding: 0 var(--s-3);
+    height: 60px;
+  }
+  .brand-name {
+    max-width: 100px;
+    font-size: var(--fs-sm);
+  }
+  .stat-grid {
+    grid-template-columns: 1fr;
+  }
+  .page-head-text h1 {
+    font-size: var(--fs-xl);
+  }
+  .welcome-card {
+    padding: var(--s-4);
+  }
+  .welcome-title {
+    font-size: var(--fs-base);
+  }
+  .dash-section-title {
+    font-size: var(--fs-sm);
+  }
+  .attempt-icon {
+    display: none;
+  }
+  .page-head a.btn,
+  .page-head button.btn {
+    font-size: var(--fs-xs);
+    padding: 0.5rem 0.75rem;
+  }
+}
+
+/* ---- Ultra-narrow phones (< 380px) ---- */
+@media (max-width: 380px) {
+  /* Hide user name — show avatar only (standard mobile pattern) */
+  .app-user-btn .text-sm {
+    display: none;
+  }
+  .app-user-btn {
+    padding: 0.25rem;
+    max-width: 44px;
+  }
+  .app-nav-inner {
+    gap: var(--s-1);
+  }
+  .brand-name {
+    max-width: 80px;
+  }
+}

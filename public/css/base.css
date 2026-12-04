@@ -309,3 +309,12 @@ code, kbd, pre, samp {
   .section { padding: var(--s-16) 0; }
   .container { padding: 0 var(--s-4); }
 }
+/* --------------------------------------------------------------------------
+   Horizontal overflow safety net
+   Any element that tries to exceed the viewport width gets clipped instead
+   of creating a horizontal scrollbar. Vertical scrolling is unaffected.
+   -------------------------------------------------------------------------- */
+html,
+body {
+  overflow-x: hidden;
+}
