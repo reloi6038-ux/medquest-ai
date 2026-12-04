@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
   <title>Settings — MedQuest AI</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -79,6 +80,14 @@
         </label>
       </div>
 
+      <div class="field">
+        <label class="check">
+          <input type="checkbox" id="autoAddFlashcards" />
+          <span>Automatically add wrong answers to my flashcard deck</span>
+        </label>
+        <p class="help">When enabled, every question you miss on an exam is added to your spaced-repetition deck.</p>
+      </div>
+
       <div class="flex gap-3" style="margin-top:1.5rem;">
         <button type="submit" class="btn btn-primary" id="saveBtn">Save changes</button>
         <a href="/profile.html" class="btn btn-ghost">Cancel</a>
@@ -110,6 +119,7 @@
       document.getElementById('bio').value = u.profile?.bio || '';
       document.getElementById('avatarUrl').value = u.profile?.avatarUrl || '';
       document.getElementById('publicProfile').checked = u.profile?.publicProfile !== false;
+      document.getElementById('autoAddFlashcards').checked = u.autoAddFlashcards !== false;
       bioCount.textContent = (u.profile?.bio || '').length;
     }).catch((err) => {
       ui.toast('Could not load profile: ' + err.message, 'error');
@@ -126,6 +136,7 @@
       const bio = form.bio.value.trim();
       const avatarUrl = form.avatarUrl.value.trim();
       const publicProfile = form.publicProfile.checked;
+      const autoAddFlashcards = form.autoAddFlashcards.checked;
 
       if (fullName.length < 2) {
         ui.toast('Full name must be at least 2 characters', 'error');
@@ -134,7 +145,7 @@
 
       ui.setLoading(saveBtn, true, 'Saving…');
       try {
-        const res = await api.patch('/profile/me', { fullName, bio, avatarUrl, publicProfile });
+        const res = await api.patch('/profile/me', { fullName, bio, avatarUrl, publicProfile, autoAddFlashcards });
         auth.setUser(res.data.user);
         ui.toast('Settings saved', 'success');
         setTimeout(() => { location.href = '/profile.html'; }, 600);

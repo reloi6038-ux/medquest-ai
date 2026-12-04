@@ -1,0 +1,46 @@
+# MedQuest AI — robots.txt
+# Replace "medquest-ai.onrender.com" with your custom domain when you add one.
+
+User-agent: *
+Allow: /
+Allow: /$
+Allow: /about
+Allow: /features
+Allow: /og-image.png
+Allow: /manifest.json
+Allow: /icons/
+Allow: /css/
+Allow: /js/
+
+# Private pages — utility, auth-required, or thin-content
+Disallow: /admin
+Disallow: /api
+Disallow: /login.html
+Disallow: /register.html
+Disallow: /forgot-password.html
+Disallow: /reset-password.html
+Disallow: /verify-email.html
+Disallow: /verify
+Disallow: /dashboard.html
+Disallow: /profile.html
+Disallow: /settings.html
+Disallow: /departments.html
+Disallow: /department-detail.html
+Disallow: /exams/
+Disallow: /exam.html
+Disallow: /results.html
+Disallow: /certificates.html
+Disallow: /certificate.html
+Disallow: /analytics.html
+Disallow: /leaderboard.html
+Disallow: /achievements.html
+Disallow: /notifications.html
+Disallow: /learning-assistant.html
+Disallow: /daily-challenge.html
+Disallow: /study-planner.html
+Disallow: /flashcards.html
+
+# Crawl budget
+Crawl-delay: 1
+
+Sitemap: https://medquest-ai.onrender.com/sitemap.xml

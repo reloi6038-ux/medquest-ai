@@ -258,8 +258,69 @@ async function init() {
 
     document.getElementById('aiRecommendationsBtn').addEventListener('click', requestRecommendations);
 
+    // Wire "Add wrong answers to flashcards" button
+    const addFlashBtn = document.getElementById('addToFlashcardsBtn');
+    if (addFlashBtn) {
+      const wrongIds = state.data.questions.filter((q) => q.isAnswered && !q.isCorrect).map((q) => q.questionId);
+      if (wrongIds.length === 0) {
+        addFlashBtn.style.display = 'none';
+      } else {
+        addFlashBtn.addEventListener('click', async () => {
+          window.MQ.ui.setLoading(addFlashBtn, true, 'Adding…');
+          try {
+            const r = await api.post('/flashcards/bulk', { questionIds: wrongIds });
+            window.MQ.ui.toast(r.data.added + ' added, ' + r.data.skipped + ' already in deck', 'success');
+            addFlashBtn.innerHTML = '✓ Added (' + r.data.added + ')';
+            addFlashBtn.disabled = true;
+          } catch (err) {
+            window.MQ.ui.toast(err.message || 'Could not add cards', 'error');
+            window.MQ.ui.setLoading(addFlashBtn, false);
+          }
+        });
+      }
+    }
+
     document.getElementById('loading').style.display = 'none';
     document.getElementById('content').style.display = 'block';
+    
+    // Wire the "Add wrong answers to flashcards" button
+    (function wireFlashcardButton() {
+      const btn = document.getElementById('addToFlashcardsBtn');
+      if (!btn) { console.warn('[results] addToFlashcardsBtn not found in DOM'); return; }
+      if (btn.dataset.wired === '1') return;
+      btn.dataset.wired = '1';
+
+      const wrongIds = (state.data.questions || [])
+        .filter((q) => q.isAnswered && !q.isCorrect && q.questionId)
+        .map((q) => q.questionId);
+
+      if (wrongIds.length === 0) {
+        btn.style.display = 'none';
+        return;
+      }
+
+      btn.addEventListener('click', async () => {
+        if (btn.disabled) return;
+        const original = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner" style="display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin 0.7s linear infinite;margin-right:6px;vertical-align:-2px;"></span> Adding...';
+        try {
+          const r = await api.post('/flashcards/bulk', { questionIds: wrongIds });
+          const added = (r && r.data && r.data.added) || 0;
+          const skipped = (r && r.data && r.data.skipped) || 0;
+          ui.toast(added + ' added, ' + skipped + ' already in deck', 'success');
+          btn.innerHTML = '✓ Added (' + added + ')';
+          btn.classList.remove('btn-secondary');
+          btn.classList.add('btn-ghost');
+        } catch (err) {
+          console.error('[results] add to flashcards failed:', err);
+          ui.toast(err.message || 'Could not add cards', 'error');
+          btn.disabled = false;
+          btn.innerHTML = original;
+        }
+      });
+    })();
+
     document.getElementById('content').classList.add('animate-fade-in');
   } catch (err) {
     console.error('[results] init failed:', err);

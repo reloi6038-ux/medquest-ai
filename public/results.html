@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
   <title>Results — MedQuest AI</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -101,10 +102,11 @@
       <div class="results-filter-bar" id="filterBar"></div>
       <div id="reviewList"></div>
 
-      <div class="flex gap-3" style="margin-top: 2rem; flex-wrap: wrap;">
+      <div class="flex gap-3" style="margin-top: 2rem; flex-wrap: wrap; align-items:center;">
         <a href="/dashboard.html" class="btn btn-ghost">← Dashboard</a>
         <a href="/analytics.html" class="btn btn-ghost">View analytics</a>
         <a href="/departments.html" class="btn btn-primary">Take another exam</a>
+        <button type="button" class="btn btn-secondary" id="addToFlashcardsBtn" style="margin-left:auto;">🃏 Add wrong answers to flashcards</button>
       </div>
     </div>
   </main>

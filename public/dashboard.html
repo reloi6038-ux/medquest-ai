@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
   <title>Dashboard — MedQuest AI</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -11,6 +12,7 @@
   <link rel="stylesheet" href="/css/components.css" />
   <link rel="stylesheet" href="/css/dashboard.css" />
   <link rel="stylesheet" href="/css/study-planner.css" />
+  <link rel="stylesheet" href="/css/flashcards.css" />
   <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg" />
 </head>
 <body>
@@ -198,8 +200,9 @@
       api.get('/notifications?limit=1&unread=true'),
       api.get('/achievements'),
       api.get('/study-plans/active/today').catch(() => null),
+      api.get('/flashcards/stats').catch(() => null),
     ]).then((results) => {
-      const [profileRes, analyticsRes, attemptsRes, notifRes, achievementsRes, studyPlanRes] = results;
+      const [profileRes, analyticsRes, attemptsRes, notifRes, achievementsRes, studyPlanRes, flashcardRes] = results;
 
       // Profile
       if (profileRes.status === 'fulfilled' && profileRes.value?.data) {
@@ -336,6 +339,38 @@
         section.className = 'dash-section';
         section.innerHTML = '<div class="dash-section-header"><h2 class="dash-section-title">Study plan</h2></div>' + html;
         rightCol.parentNode.insertBefore(section, rightCol);
+      }
+
+      // Flashcard card (between study plan and daily challenge)
+      if (rightCol && flashcardRes && flashcardRes.status === 'fulfilled' && flashcardRes.value) {
+        const fc = flashcardRes.value.data;
+        let fcHtml;
+        if (fc.total === 0) {
+          fcHtml = '<div class="fc-mini-card" style="text-align:center;padding:1.5rem;">' +
+            '<div style="font-size:2rem;margin-bottom:0.5rem;">🃏</div>' +
+            '<div class="fc-mini-title">Flashcards</div>' +
+            '<div class="fc-mini-meta">Wrong answers become cards automatically</div>' +
+            '<a href="/departments.html" class="btn btn-primary btn-sm btn-block">Take an exam</a>' +
+            '</div>';
+        } else if (fc.dueToday > 0) {
+          fcHtml = '<div class="fc-mini-card">' +
+            '<div class="fc-mini-badge">' + fc.dueToday + ' due today</div>' +
+            '<div class="fc-mini-title">Flashcard review</div>' +
+            '<div class="fc-mini-meta">' + fc.total + ' total · ' + fc.matureCards + ' mature</div>' +
+            '<a href="/flashcards.html" class="btn btn-primary btn-sm btn-block">Start review →</a>' +
+            '</div>';
+        } else {
+          fcHtml = '<div class="fc-mini-card">' +
+            '<div class="fc-mini-badge" style="background:var(--success);">All caught up</div>' +
+            '<div class="fc-mini-title">Flashcards</div>' +
+            '<div class="fc-mini-meta">' + fc.total + ' cards · ' + fc.matureCards + ' mature</div>' +
+            '<a href="/flashcards.html" class="btn btn-ghost btn-sm btn-block">View deck →</a>' +
+            '</div>';
+        }
+        const fcSection = document.createElement('div');
+        fcSection.className = 'dash-section';
+        fcSection.innerHTML = '<div class="dash-section-header"><h2 class="dash-section-title">Flashcards</h2></div>' + fcHtml;
+        rightCol.parentNode.insertBefore(fcSection, rightCol);
       }
 
       // Daily challenge card

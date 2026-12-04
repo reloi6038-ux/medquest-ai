@@ -7,6 +7,7 @@ const update = [
   body('bio').optional().isString().isLength({ max: 500 }),
   body('avatarUrl').optional().isString().isLength({ max: 500 }),
   body('publicProfile').optional().isBoolean().toBoolean(),
+  body('autoAddFlashcards').optional().isBoolean().toBoolean(),
 ];
 
 module.exports = { update };

@@ -27,6 +27,7 @@ async function updateMe(req, res, next) {
     if (typeof bio === 'string') patch['profile.bio'] = bio.slice(0, 500);
     if (typeof avatarUrl === 'string') patch['profile.avatarUrl'] = avatarUrl.slice(0, 500);
     if (typeof publicProfile === 'boolean') patch['profile.publicProfile'] = publicProfile;
+    if (typeof req.body.autoAddFlashcards === 'boolean') patch.autoAddFlashcards = req.body.autoAddFlashcards;
 
     const updated = await User.findByIdAndUpdate(req.userId, { $set: patch }, { new: true });
     if (!updated) {

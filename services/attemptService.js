@@ -136,6 +136,20 @@ async function submit(params) {
     } catch (err) { console.error('[attemptService] cert issuance failed:', err.message); }
   }
 
+  // --- Auto-add wrong answers to flashcards (fire-and-forget) -----------
+  try {
+    const flashcardService = require('./flashcardService');
+    const userPrefs = await User.findById(attempt.user).select('autoAddFlashcards').lean();
+    if (userPrefs && userPrefs.autoAddFlashcards !== false) {
+      await flashcardService.autoAddWrongAnswers({
+        userId: attempt.user,
+        answerResults: result.answerResults,
+      });
+    }
+  } catch (err) {
+    console.error('[attemptService] flashcard auto-add failed:', err.message);
+  }
+
   // --- Study plan progress (fire-and-forget) ----------------------------
   try {
     const studyPlanService = require('./studyPlanService');

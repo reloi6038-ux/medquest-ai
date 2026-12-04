@@ -66,6 +66,8 @@ const userSchema = new mongoose.Schema(
 
     // --- Preference / lifecycle --------------------------------------------
     isSuspended: { type: Boolean, default: false, index: true },
+    // Automatically turn wrong answers into flashcards after each exam
+    autoAddFlashcards: { type: Boolean, default: true },
     profile: {
       avatarUrl: { type: String, default: '', trim: true },
       bio: { type: String, default: '', maxlength: 500, trim: true },

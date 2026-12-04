@@ -34,6 +34,8 @@ const adminRouter = require('./routes/admin');
 const notificationsRouter = require('./routes/notifications');
 const dailyChallengeRouter = require('./routes/dailyChallenge');
 const studyPlansRouter = require('./routes/studyPlans');
+const flashcardsRouter = require('./routes/flashcards');
+const seoRouter = require('./routes/seo');
 
 const expireAttemptsJob = require('./jobs/expireAttempts');
 const dailyChallengeJob = require('./jobs/dailyChallenge');
@@ -66,6 +68,12 @@ app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 app.use(mongoSanitize);
 app.use(express.static(path.join(__dirname, 'public'), { index: false, extensions: ['html'] }));
 
+// API responses should never be indexed
+app.use('/api', (req, res, next) => {
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  next();
+});
+
 app.use('/api', generalLimiter);
 
 // ---- API routes ----
@@ -87,6 +95,7 @@ app.use('/api/profile', profileRouter);
 app.use('/api/notifications', notificationsRouter);
 app.use('/api/daily-challenge', dailyChallengeRouter);
 app.use('/api/study-plans', studyPlansRouter);
+app.use('/api/flashcards', flashcardsRouter);
 app.use('/api/admin', adminRouter);
 
 // ---- Frontend routes ----
