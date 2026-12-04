@@ -1,0 +1,251 @@
+/* ==========================================================================
+   MedQuest AI — study-planner.css
+   ========================================================================== */
+
+.sp-shell { min-height: 100vh; background: var(--bg); }
+
+.sp-hero {
+  padding: var(--s-8) var(--s-6);
+  background: linear-gradient(135deg, var(--navy) 0%, var(--navy-700) 60%, var(--teal-600) 100%);
+  border-radius: var(--r-xl);
+  color: var(--white);
+  margin-bottom: var(--s-6);
+  position: relative;
+  overflow: hidden;
+}
+.sp-hero::before {
+  content: '';
+  position: absolute;
+  top: -50%; right: -10%;
+  width: 500px; height: 500px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(45, 212, 191, 0.25), transparent 70%);
+  pointer-events: none;
+}
+.sp-hero-inner { position: relative; }
+.sp-hero-title {
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-weight: 800;
+  color: var(--white);
+  margin-bottom: var(--s-2);
+}
+.sp-hero-meta {
+  display: flex;
+  gap: var(--s-6);
+  flex-wrap: wrap;
+  margin: var(--s-4) 0;
+  font-size: var(--fs-sm);
+  color: var(--mint-200);
+}
+.sp-hero-meta strong { color: var(--white); font-size: var(--fs-base); }
+.sp-hero-actions {
+  display: flex;
+  gap: var(--s-2);
+  flex-wrap: wrap;
+  margin-top: var(--s-4);
+  position: relative;
+}
+
+.sp-progress-block {
+  margin-top: var(--s-4);
+  padding-top: var(--s-4);
+  border-top: 1px solid rgba(255,255,255,0.15);
+  position: relative;
+}
+.sp-progress-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--fs-sm);
+  color: var(--mint-200);
+  margin-bottom: var(--s-2);
+}
+.sp-progress-block .progress { background: rgba(255,255,255,0.15); height: 10px; }
+
+/* Today's focus card */
+.sp-today-card {
+  padding: var(--s-6);
+  background: var(--white);
+  border: 2px solid var(--teal);
+  border-radius: var(--r-lg);
+  margin-bottom: var(--s-6);
+  box-shadow: var(--sh-md);
+}
+.sp-today-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: var(--r-full);
+  background: var(--teal);
+  color: var(--white);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: var(--s-3);
+}
+.sp-today-title {
+  font-size: var(--fs-2xl);
+  font-weight: 700;
+  color: var(--navy);
+  margin-bottom: var(--s-2);
+}
+.sp-today-meta {
+  font-size: var(--fs-sm);
+  color: var(--slate-600);
+  margin-bottom: var(--s-4);
+}
+.sp-today-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  margin: var(--s-4) 0;
+  font-size: var(--fs-sm);
+  color: var(--slate);
+  font-weight: 600;
+}
+.sp-today-progress .progress { flex: 1; }
+
+.sp-today-complete {
+  background: var(--success-bg);
+  padding: var(--s-4);
+  border-radius: var(--r-md);
+  color: #15803d;
+  font-weight: 600;
+  text-align: center;
+  margin-top: var(--s-3);
+}
+
+/* Day list */
+.sp-day-list { display: flex; flex-direction: column; gap: var(--s-2); }
+.sp-day {
+  display: grid;
+  grid-template-columns: 100px 1fr 160px 100px;
+  gap: var(--s-3);
+  padding: var(--s-4);
+  background: var(--white);
+  border: 1px solid var(--slate-200);
+  border-radius: var(--r-md);
+  align-items: center;
+}
+.sp-day.today { border-color: var(--teal); border-width: 2px; box-shadow: var(--sh-sm); }
+.sp-day.completed { background: linear-gradient(90deg, var(--mint), var(--white) 40%); }
+.sp-day.missed { opacity: 0.7; }
+.sp-day-date { font-size: var(--fs-sm); font-weight: 600; color: var(--navy); }
+.sp-day-date small { display: block; font-size: 0.7rem; color: var(--slate-600); font-weight: 400; margin-top: 2px; }
+.sp-day-spec { font-size: var(--fs-sm); color: var(--slate); }
+.sp-day-spec small { display: block; font-size: 0.7rem; color: var(--slate-600); }
+.sp-day-progress { font-size: var(--fs-sm); color: var(--slate); text-align: right; font-weight: 600; }
+.sp-day-status { text-align: right; }
+
+@media (max-width: 720px) {
+  .sp-day { grid-template-columns: 80px 1fr; grid-template-rows: auto auto; }
+  .sp-day-progress, .sp-day-status { grid-column: 2; text-align: left; }
+}
+
+/* Create form */
+.sp-form-card {
+  background: var(--white);
+  border: 1px solid var(--slate-200);
+  border-radius: var(--r-lg);
+  padding: var(--s-6);
+  max-width: 780px;
+  margin: 0 auto;
+}
+
+.sp-dept-block {
+  margin: var(--s-4) 0;
+  border: 1px solid var(--slate-200);
+  border-radius: var(--r-md);
+  overflow: hidden;
+}
+.sp-dept-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--s-3) var(--s-4);
+  background: var(--slate-100);
+  cursor: pointer;
+}
+.sp-dept-name {
+  font-weight: 600;
+  color: var(--navy);
+  font-size: var(--fs-sm);
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.sp-dept-count {
+  font-size: var(--fs-xs);
+  color: var(--slate-600);
+  padding: 2px 8px;
+  background: var(--white);
+  border-radius: var(--r-full);
+  font-weight: 600;
+}
+.sp-spec-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-4);
+}
+.sp-spec-check {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: 8px;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  font-size: var(--fs-sm);
+  transition: background var(--t-fast) var(--ease);
+}
+.sp-spec-check:hover { background: var(--slate-100); }
+.sp-spec-check input { accent-color: var(--teal); }
+
+.sp-summary-box {
+  padding: var(--s-4);
+  background: var(--mint);
+  border-radius: var(--r-md);
+  font-size: var(--fs-sm);
+  color: var(--navy);
+  margin: var(--s-4) 0;
+  line-height: var(--lh-snug);
+}
+
+/* Dashboard card */
+.sp-mini-card {
+  padding: var(--s-4);
+  background: var(--white);
+  border: 1px solid var(--slate-200);
+  border-radius: var(--r-lg);
+}
+.sp-mini-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  background: var(--teal);
+  color: var(--white);
+  border-radius: var(--r-full);
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 6px;
+}
+.sp-mini-title {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--navy);
+  margin-bottom: 4px;
+}
+.sp-mini-meta {
+  font-size: var(--fs-xs);
+  color: var(--slate-600);
+  margin-bottom: var(--s-3);
+}
+.sp-mini-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: var(--fs-xs);
+  color: var(--slate);
+  margin-bottom: var(--s-3);
+}
+.sp-mini-progress .progress { flex: 1; height: 6px; }

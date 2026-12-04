@@ -136,6 +136,14 @@ async function submit(params) {
     } catch (err) { console.error('[attemptService] cert issuance failed:', err.message); }
   }
 
+  // --- Study plan progress (fire-and-forget) ----------------------------
+  try {
+    const studyPlanService = require('./studyPlanService');
+    await studyPlanService.autoProgress({ userId: attempt.user, exam });
+  } catch (err) {
+    console.error('[attemptService] study plan progress failed:', err.message);
+  }
+
   // --- Gamification -----------------------------------------------------
   let gamification = null;
   try {

@@ -33,6 +33,7 @@ const profileRouter = require('./routes/profile');
 const adminRouter = require('./routes/admin');
 const notificationsRouter = require('./routes/notifications');
 const dailyChallengeRouter = require('./routes/dailyChallenge');
+const studyPlansRouter = require('./routes/studyPlans');
 
 const expireAttemptsJob = require('./jobs/expireAttempts');
 const dailyChallengeJob = require('./jobs/dailyChallenge');
@@ -85,6 +86,7 @@ app.use('/api/achievements', achievementsRouter);
 app.use('/api/profile', profileRouter);
 app.use('/api/notifications', notificationsRouter);
 app.use('/api/daily-challenge', dailyChallengeRouter);
+app.use('/api/study-plans', studyPlansRouter);
 app.use('/api/admin', adminRouter);
 
 // ---- Frontend routes ----

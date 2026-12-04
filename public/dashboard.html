@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/css/base.css" />
   <link rel="stylesheet" href="/css/components.css" />
   <link rel="stylesheet" href="/css/dashboard.css" />
+  <link rel="stylesheet" href="/css/study-planner.css" />
   <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg" />
 </head>
 <body>
@@ -196,8 +197,9 @@
       api.get('/attempts?limit=5'),
       api.get('/notifications?limit=1&unread=true'),
       api.get('/achievements'),
+      api.get('/study-plans/active/today').catch(() => null),
     ]).then((results) => {
-      const [profileRes, analyticsRes, attemptsRes, notifRes, achievementsRes] = results;
+      const [profileRes, analyticsRes, attemptsRes, notifRes, achievementsRes, studyPlanRes] = results;
 
       // Profile
       if (profileRes.status === 'fulfilled' && profileRes.value?.data) {
@@ -284,6 +286,56 @@
           const wrap = document.querySelector('.page-head');
           if (wrap) wrap.appendChild(adminBtn);
         }
+      }
+
+      // Study plan card (above daily challenge)
+      const rightCol = document.querySelector('aside .dash-section');
+      if (rightCol && studyPlanRes && studyPlanRes.status === 'fulfilled' && studyPlanRes.value) {
+        const planData = studyPlanRes.value.data;
+        const plan = planData.plan;
+        const day = planData.day;
+
+        let html;
+        if (!plan) {
+          html = '<div class="sp-mini-card" style="text-align:center;padding:1.5rem;">' +
+            '<div style="font-size:2rem;margin-bottom:0.5rem;">📅</div>' +
+            '<div class="sp-mini-title">Study plan</div>' +
+            '<div class="sp-mini-meta">Stay on track for your exam</div>' +
+            '<a href="/study-planner.html" class="btn btn-primary btn-sm btn-block">Create plan</a>' +
+            '</div>';
+        } else if (day) {
+          const pct = Math.min(100, Math.round(((day.completedQuestions || 0) / day.targetQuestions) * 100));
+          const specName = day.specialtyId && day.specialtyId.name ? day.specialtyId.name : 'Practice';
+          if (day.completed) {
+            html = '<div class="sp-mini-card">' +
+              '<div class="sp-mini-badge" style="background:var(--success);">✓ Done today</div>' +
+              '<div class="sp-mini-title">' + ui.escapeHtml(specName) + '</div>' +
+              '<div class="sp-mini-meta">' + day.completedQuestions + ' / ' + day.targetQuestions + ' questions</div>' +
+              '<a href="/study-planner.html" class="btn btn-ghost btn-sm btn-block" style="margin-top:0.5rem;">View plan →</a>' +
+              '</div>';
+          } else {
+            html = '<div class="sp-mini-card">' +
+              '<div class="sp-mini-badge">Today\'s focus</div>' +
+              '<div class="sp-mini-title">' + ui.escapeHtml(specName) + '</div>' +
+              '<div class="sp-mini-meta">' + day.completedQuestions + ' / ' + day.targetQuestions + ' questions</div>' +
+              '<div class="sp-mini-progress"><span>' + pct + '%</span><div class="progress"><div class="progress-fill" style="width:' + pct + '%"></div></div></div>' +
+              '<a href="/exams/new.html?' + new URLSearchParams({ deptId: day.departmentId._id || day.departmentId, deptName: day.departmentId.name || '', specId: day.specialtyId._id || day.specialtyId, specName: specName }).toString() + '" class="btn btn-primary btn-sm btn-block">Start practice</a>' +
+              '<a href="/study-planner.html" class="btn btn-ghost btn-sm btn-block" style="margin-top:0.5rem;">View full plan</a>' +
+              '</div>';
+          }
+        } else {
+          html = '<div class="sp-mini-card">' +
+            '<div class="sp-mini-badge" style="background:var(--slate-400);">Rest day</div>' +
+            '<div class="sp-mini-title">No practice scheduled today</div>' +
+            '<a href="/study-planner.html" class="btn btn-ghost btn-sm btn-block" style="margin-top:0.5rem;">View plan →</a>' +
+            '</div>';
+        }
+
+        // Wrap in a new dash-section and insert before daily challenge
+        const section = document.createElement('div');
+        section.className = 'dash-section';
+        section.innerHTML = '<div class="dash-section-header"><h2 class="dash-section-title">Study plan</h2></div>' + html;
+        rightCol.parentNode.insertBefore(section, rightCol);
       }
 
       // Daily challenge card
